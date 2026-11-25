@@ -58,7 +58,6 @@ import { compactedMemoryStore } from './compactedMemoryStore';
 import { MemoryManager, Memory } from './memoryManager';
 import { ApiConnection, EmbeddingProvider, getEffectiveEmbeddingDimension } from '../shared/apiConnection';
 import { getConfig } from "./configManager";
-import { BattleReportGenerator } from "./battleReport/BattleReportGenerator";
 const shell = require('electron').shell;
 const packagejson = require('../../package.json');
 
@@ -302,7 +301,6 @@ let config: Config;
 let diaryGenerator: DiaryGenerator;
 let battleReportGenerator: BattleReportGenerator;
 let memoryManager: MemoryManager;
-let battleReportGenerator: BattleReportGenerator;
 
 let letterThreadCount = 0;
 let letterThreadFullNotified = false;
@@ -935,8 +933,7 @@ const TRIGGER_KEYWORDS = new Set([
     'VOTC:SUMMARY_MANAGER',
     'VOTC:CONVERSATION_HISTORY',
     'VOTC:LETTER',
-'VOTC:WHISPER',
-    'VOTC:BATTLE_REPORT',
+    'VOTC:WHISPER',
     'VOTC:BATTLE_REPORT',
 ]);
 const TRIGGER_COOLDOWN_MS = 1000;
