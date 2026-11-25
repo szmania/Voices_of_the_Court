@@ -1,4 +1,5 @@
 import { observeParsedGameDataForChronicle } from './chronicle/chronicleObservation.js';
+import { BattleReportGenerator } from './battleReport/BattleReportGenerator.js';
 import { reportChronicleObservationFailure } from './chronicle/chronicleObservationFailure.js';
 import { registerChronicleHandlers } from './ipc/chronicleIpc.js';
 import { isPromptKey } from '../shared/promptKeys';
@@ -57,6 +58,7 @@ import { compactedMemoryStore } from './compactedMemoryStore';
 import { MemoryManager, Memory } from './memoryManager';
 import { ApiConnection, EmbeddingProvider, getEffectiveEmbeddingDimension } from '../shared/apiConnection';
 import { getConfig } from "./configManager";
+import { BattleReportGenerator } from "./battleReport/BattleReportGenerator";
 const shell = require('electron').shell;
 const packagejson = require('../../package.json');
 
@@ -298,7 +300,9 @@ const createTray = () => {
 let clipboardListener: ClipboardListener;
 let config: Config;
 let diaryGenerator: DiaryGenerator;
+let battleReportGenerator: BattleReportGenerator;
 let memoryManager: MemoryManager;
+let battleReportGenerator: BattleReportGenerator;
 
 let letterThreadCount = 0;
 let letterThreadFullNotified = false;
@@ -931,7 +935,9 @@ const TRIGGER_KEYWORDS = new Set([
     'VOTC:SUMMARY_MANAGER',
     'VOTC:CONVERSATION_HISTORY',
     'VOTC:LETTER',
-    'VOTC:WHISPER',
+'VOTC:WHISPER',
+    'VOTC:BATTLE_REPORT',
+    'VOTC:BATTLE_REPORT',
 ]);
 const TRIGGER_COOLDOWN_MS = 1000;
 const triggerCooldowns: Map<string, number> = new Map();
@@ -1124,6 +1130,7 @@ app.on('ready',  async () => {
     diaryGenerator = new DiaryGenerator(config, votcDataPath, tiktokenEncoder);
     const embeddingDimension = getEffectiveEmbeddingDimension(config?.embeddingApiConnectionConfig?.connection);
     memoryManager = new MemoryManager(votcDataPath, embeddingDimension);
+    battleReportGenerator = new BattleReportGenerator(config, votcDataPath);
     loadTranslations(config.language);
     console.log('Configuration loaded successfully.');
 
@@ -2488,6 +2495,21 @@ clipboardListener.on('VOTC:WHISPER', async () => {
         }
     } catch (error) {
         console.error(`Failed to handle VOTC:WHISPER event: ${error}`);
+    }
+});
+
+clipboardListener.on('VOTC:BATTLE_REPORT', async () => {
+    console.log('ClipboardListener: VOTC:BATTLE_REPORT event detected.');
+    try {
+        await sleep(250); // Wait for the battle's log lines to flush
+        const debugLogPath = path.join(config.userFolderPath, 'logs', 'debug.log');
+        const gameData = await parseLog(debugLogPath) ?? getCachedGameData() ?? undefined;
+        const report = await battleReportGenerator.generateBattleReport(gameData, debugLogPath, config.userFolderPath);
+        if (report) {
+            console.log('Battle report generated and written to the run folder.');
+        }
+    } catch (error) {
+        console.error(`Failed to handle VOTC:BATTLE_REPORT event: ${error}`);
     }
 });
 
