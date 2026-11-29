@@ -4,7 +4,7 @@ export const promptKeys = [
     'mainPrompt', 'selfTalkPrompt', 'summarizePrompt', 'selfTalkSummarizePrompt',
     'memoriesPrompt', 'suffixPrompt', 'narrativePrompt', 'sceneDescriptionPrompt',
     'actionPrompt', 'actionTriggeredPrompt', 'letterPrompt', 'letterSummaryPrompt',
-    'whisperPrompt',
+    'whisperPrompt', 'battleReportPrompt',
     'diaryPrompt', 'diarySummarizePrompt', 'diaryForLetterPrompt', 'suggestionPrompt',
     'incomingLetterPrompt'
 ] as const;
