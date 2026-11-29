@@ -302,11 +302,12 @@ export class GameData {
     /** Numeric CK3 game date, present only when the mod emits the v2 date extra block. */
     gameDate?: Ck3GameDate;
     /**
-     * Legacy letter-scheduling field maintained by main.ts (assigned from its own
-     * currentTotalDays). No longer parsed from the init line: under protocol v2,
-     * index 8 is the checkpoint epoch, not totalDays.
+     * Legacy letter-scheduling field. Initialized from the authoritative numeric
+     * game date (0 = "unknown day" sentinel); main.ts may override it from its
+     * own currentTotalDays. No longer parsed from the init line: under protocol
+     * v2, index 8 is the checkpoint epoch, not totalDays.
      */
-    totalDays!: number;
+    totalDays: number;
     votcCheckpointEpoch: number;
     /**
      * Character id of the AI that initiated this conversation, parsed from the
@@ -415,6 +416,9 @@ export class GameData {
             }
 
         this.gameDate = parseGameDateExtra(data);
+        // 0 = "unknown day" sentinel; keeps relative-age math finite until
+        // main.ts assigns the real current day.
+        this.totalDays = this.gameDate?.totalDays ?? 0;
 
         this.saveSnapshotExtraResult = parseSaveSnapshotExtra(data);
         const saveSnapshotParse = this.saveSnapshotExtraResult;

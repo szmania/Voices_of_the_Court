@@ -213,14 +213,41 @@ export class Character {
             byRelationship.get(rel.relationship)!.push(rel);
         }
 
-        const calcAge = (birthTotalDays: number): number =>
-            Math.floor((gameTotalDays - birthTotalDays) / 365.25);
-
-        const genderWord = (sheHe: string | undefined, word: string): string => {
-            if (sheHe === 'she') return word === 'sibling' ? 'sister' : word;
-            if (sheHe === 'he')  return word === 'sibling' ? 'brother' : word;
-            return word;
+        const genderOf = (sheHe: string | undefined): 'male' | 'female' | 'unknown' => {
+            const p = (sheHe ?? '').trim().toLowerCase();
+            if (!p) return 'unknown';
+            // '她'/'他' are intentional: CK3 zh locales emit these pronouns.
+            if (['she', 'her', 'hers', 'female', 'f'].includes(p) || p.includes('她')) return 'female';
+            if (['he', 'him', 'his', 'male', 'm'].includes(p) || p.includes('他')) return 'male';
+            return 'unknown';
         };
+
+        const genderWord = (sheHe: string | undefined, word: 'sibling' | 'child' | 'parent'): string => {
+            const g = genderOf(sheHe);
+            if (word === 'sibling') return g === 'female' ? 'sister' : g === 'male' ? 'brother' : 'sibling';
+            if (word === 'child') return g === 'female' ? 'daughter' : g === 'male' ? 'son' : 'child';
+            return g === 'female' ? 'mother' : g === 'male' ? 'father' : 'parent';
+        };
+
+        const calcAge = (birthTotalDays: number | undefined): number | undefined => {
+            if (!Number.isFinite(gameTotalDays)) return undefined;
+            if (birthTotalDays === undefined || !Number.isFinite(birthTotalDays)) return undefined;
+            const age = Math.max(0, Math.floor((gameTotalDays - birthTotalDays) / 365.25));
+            return Number.isFinite(age) ? age : undefined;
+        };
+
+        // Stable sort, oldest first; unknown/NaN birth days keep original order at the end.
+        const sortByAge = (members: Relative[]): Relative[] =>
+            members
+                .map((rel, index) => ({ rel, index }))
+                .sort((a, b) => {
+                    const aKnown = a.rel.birthTotalDays !== undefined && Number.isFinite(a.rel.birthTotalDays);
+                    const bKnown = b.rel.birthTotalDays !== undefined && Number.isFinite(b.rel.birthTotalDays);
+                    if (aKnown && bKnown) return a.rel.birthTotalDays! - b.rel.birthTotalDays!;
+                    if (aKnown !== bKnown) return aKnown ? -1 : 1;
+                    return a.index - b.index;
+                })
+                .map(({ rel }) => rel);
 
         const sectionOrder = ['Parent', 'Child', 'Sibling'];
         const sections: string[] = [];
@@ -230,20 +257,32 @@ export class Character {
             if (!members || members.length === 0) continue;
 
             const label = relType === 'Child' ? 'Children' : relType === 'Parent' ? 'Parents' : 'Siblings';
-            const memberStrs = members.map(rel => {
+            const memberStrs = sortByAge(members).map(rel => {
                 const parts: string[] = [];
 
                 // Build the name prefix (e.g. "older brother Heardræd")
-                if (relType === 'Sibling' && rel.birthTotalDays !== undefined && this.birthTotalDays !== undefined) {
-                    const qualifier = rel.birthTotalDays < this.birthTotalDays ? 'older' : 'younger';
-                    parts.push(`${qualifier} ${genderWord(rel.sheHe, 'sibling')} ${rel.name}`);
+                if (relType === 'Sibling') {
+                    if (rel.birthTotalDays !== undefined && this.birthTotalDays !== undefined) {
+                        const qualifier = rel.birthTotalDays < this.birthTotalDays ? 'older' : 'younger';
+                        parts.push(`${qualifier} ${genderWord(rel.sheHe, 'sibling')} ${rel.name}`);
+                    } else {
+                        const siblingWord = genderWord(rel.sheHe, 'sibling');
+                        parts.push(siblingWord === 'sibling' ? rel.name : `${siblingWord} ${rel.name}`);
+                    }
                 } else {
-                    parts.push(rel.name);
+                    // Child/Parent: gendered noun when the pronoun is known, else bare name.
+                    const relWord = genderWord(rel.sheHe, relType === 'Child' ? 'child' : 'parent');
+                    if (relWord === 'son' || relWord === 'daughter' || relWord === 'father' || relWord === 'mother') {
+                        parts.push(`${relWord} ${rel.name}`);
+                    } else {
+                        parts.push(rel.name);
+                    }
                 }
 
-                // Age (living relatives only)
-                if (!rel.isDeceased && rel.birthTotalDays !== undefined) {
-                    parts.push(`age ${calcAge(rel.birthTotalDays)}`);
+                // Age (living relatives only; omitted when birth data is unavailable)
+                const age = rel.isDeceased ? undefined : calcAge(rel.birthTotalDays);
+                if (age !== undefined) {
+                    parts.push(`age ${age}`);
                 }
 
                 // Death / marital status
