@@ -72,6 +72,17 @@ export class ClipboardListener extends EventEmitter{
         this.emit('VOTC:INCOMING_LETTER', payload.slotId, payload.type, payload.deliveryId);
     }
 
+    /**
+     * Battle reports are generated from the mod's VOTC:BATTLE_REPORT debug.log
+     * block, not from a clipboard token. The 'init' line is the first line of
+     * each block, so it is the single trigger that tells main.ts to parse the
+     * whole block and run BattleReportGenerator.generateBattleReport.
+     */
+    readBattleReportLogLine(line: string): void {
+        if (line.indexOf('VOTC:BATTLE_REPORT/;/init/') === -1) return;
+        this.emit('VOTC:BATTLE_REPORT');
+    }
+
     readChronicleLogLine(line: string): void {
         const match = /VOTC:(CHRONICLE_TICK|CHRONICLE_MANAGER)\/;\/(.*)/.exec(line.replace(/\r$/, ''));
         if (match) this.dispatchChronicle(`VOTC:${match[1]}`, match[2].split('/;/'));
