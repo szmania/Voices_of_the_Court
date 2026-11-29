@@ -202,7 +202,7 @@ export class IncomingLetterGenerator {
 
         const context = this.parseContext(debugLogPath, slotId, validatedType, deliveryId);
         if (!context) {
-            console.log(`[IncomingLetterGenerator] Failed to parse context for ${slotId}/${type}/${deliveryId}; writing fallback.`);
+            // Silent fallback: write the fallback run file without error-level logging (app console only)
             this.writeFallbackRunFile(userFolderPath, slotNumber, validatedType, deliveryId);
             return;
         }
@@ -217,7 +217,7 @@ export class IncomingLetterGenerator {
             console.error(`[IncomingLetterGenerator] Failed to parse selected snapshot for ${slotId}/${deliveryId}:`, error);
         }
         if (!gameData || gameData.aiID !== context.senderId) {
-            console.error(`[IncomingLetterGenerator] Snapshot data did not match sender ${context.senderId}; writing fallback.`);
+            // Silent fallback: write the fallback run file without error-level logging (app console only)
             this.writeFallbackRunFile(userFolderPath, slotNumber, validatedType, deliveryId);
             return;
         }
