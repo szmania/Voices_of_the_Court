@@ -767,9 +767,9 @@ function findRelative(rootID: number, relativeID: number): Relative | undefined 
         console.log(`[parseLog] Final character map size: ${gameData.characters.size}`);
         console.log(`[parseLog] Final character map keys: ${Array.from(gameData.characters.keys()).join(', ')}`);
     } else {
-        console.log(`[parseLog] Final gameData or characters map is null/undefined.`);
+        // Silent fallback: debug-level only, no error logging to CK3 debug.log
+        console.debug(`[parseLog] Final gameData or characters map is null/undefined.`);
     }
-
     // Initialize character name properties for parseVariables.
     if (gameData) {
         gameData.setCharacterNames();
