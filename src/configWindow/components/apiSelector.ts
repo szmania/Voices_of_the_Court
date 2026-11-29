@@ -777,16 +777,25 @@ class ApiSelector extends HTMLElement{
 
                 }
                 else{
-                    this.testConnectionSpan.innerText = result.errorMessage!;
                     this.testConnectionSpan.style.color = "red";
+                    this.testConnectionSpan.innerText = result.errorMessage!;
                     if (this.typeSelector.value === 'player2') {
+                        // Render the actionable hint in the span instead of a blocking
+                        // alert(); getTranslation falls back to English when the
+                        // translations are not loaded, so the span is never empty.
                         // @ts-ignore
-                        // @ts-ignore
-                        const alertMessage = window.LocalizationManager.getNestedTranslation('connection.player2_connection_failed');
-                        alert(alertMessage);
+                        const hint = window.LocalizationManager?.getTranslation('connection.player2_connection_failed',
+                            'Player2 connection failed. Please download the Player2 app from https://player2.game, ensure it is running in the background, and try again. No account is necessary.');
+                        this.testConnectionSpan.innerText = `${result.errorMessage}\n${hint}`;
                     }
                 }
 
+            }).catch( (err) => {
+                // An unexpected throw (e.g. a malformed config) must not leave the
+                // span stuck on "...".
+                console.error("--- API SELECTOR: Test Connection threw ---", err);
+                this.testConnectionSpan.style.color = "red";
+                this.testConnectionSpan.innerText = err instanceof Error ? err.message : String(err);
             });
         })
 
