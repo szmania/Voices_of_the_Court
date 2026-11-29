@@ -849,10 +849,16 @@ export class ApiConnection{
                     return { success: false, overwriteWarning: false, errorMessage: message };
                 }
             } catch (err) {
-                if (err instanceof Error) {
-                    return { success: false, overwriteWarning: false, errorMessage: err.message };
-                }
-                return { success: false, overwriteWarning: false, errorMessage: String(err) };
+                const detail = err instanceof Error ? err.message : String(err);
+                // The probe target is the hardcoded local companion, so a throw here is
+                // a failure to reach 127.0.0.1:4315 (usually "connection refused"
+                // because the Player2 app is not running). Name the connection so the
+                // user does not debug the wrong provider.
+                const message = /fetch|network|refused|ECONNREFUSED|timed? ?out/i.test(detail)
+                    ? `Player2 companion service not detected at ${player2BaseUrl}/health. Please install the companion or switch this section to a custom endpoint. (${detail})`
+                    : `Player2 health check failed: ${detail}`;
+                console.error(message);
+                return { success: false, overwriteWarning: false, errorMessage: message };
             }
         }
         if (this.type === 'gemini') {
