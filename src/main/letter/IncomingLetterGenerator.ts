@@ -202,7 +202,7 @@ export class IncomingLetterGenerator {
 
         const context = this.parseContext(debugLogPath, slotId, validatedType, deliveryId);
         if (!context) {
-            // Silent fallback: no error logging to CK3 debug.log
+            // Silent fallback: write the fallback run file without error-level logging (app console only)
             this.writeFallbackRunFile(userFolderPath, slotNumber, validatedType, deliveryId);
             return;
         }
@@ -217,7 +217,7 @@ export class IncomingLetterGenerator {
             console.error(`[IncomingLetterGenerator] Failed to parse selected snapshot for ${slotId}/${deliveryId}:`, error);
         }
         if (!gameData || gameData.aiID !== context.senderId) {
-            // Silent fallback: no error logging to CK3 debug.log
+            // Silent fallback: write the fallback run file without error-level logging (app console only)
             this.writeFallbackRunFile(userFolderPath, slotNumber, validatedType, deliveryId);
             return;
         }
