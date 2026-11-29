@@ -143,6 +143,10 @@ export class ClipboardListener extends EventEmitter{
                     this.dispatchChronicle(`VOTC:${command}`, payloads);
                 break;
                 case "LETTER":
+
+                case "BATTLE_REPORT":
+                    this.emit('VOTC:BATTLE_REPORT');
+                    break;
                     this.emit('VOTC:LETTER');
                     break;
                 case "WHISPER":
