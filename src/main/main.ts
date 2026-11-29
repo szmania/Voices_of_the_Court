@@ -965,6 +965,7 @@ function processLogLine(line: string) {
     observeCampaignLoadLine(line);
     clipboardListener?.readIncomingLetterLogLine(line);
     clipboardListener?.readChronicleLogLine(line);
+    clipboardListener?.readBattleReportLogLine(line);
 
     const dateRegex = /VOTC:DATE\/;\/(\d+)/;
     const match = line.match(dateRegex);
