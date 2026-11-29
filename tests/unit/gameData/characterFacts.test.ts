@@ -1,4 +1,5 @@
 import { Character } from '../../../src/shared/gameData/Character';
+import type { Relative } from '../../../src/shared/gameData/GameData';
 
 function makeAi(): Character {
     const c = new Character(new Array(27).fill(''));
@@ -78,5 +79,75 @@ describe('getExtendedFactsDescription', () => {
         text = c.getExtendedFactsDescription();
         expect(text).toContain('+5 more');
         expect(text).not.toContain('Mod 20');
+    });
+});
+
+describe('getRelativesDescription', () => {
+    function makeRelative(overrides: Partial<Relative>): Relative {
+        return {
+            id: 1,
+            name: 'Rel',
+            relationship: 'Child',
+            sheHe: undefined,
+            isDeceased: false,
+            traits: [],
+            partners: [],
+            ...overrides
+        };
+    }
+
+    function makeCharWithRelatives(relatives: Relative[]): Character {
+        const c = new Character(new Array(27).fill(''));
+        c.relatives = relatives;
+        return c;
+    }
+
+    it('renders gendered child nouns from pronouns (EN, zh, case-insensitive)', () => {
+        const c = makeCharWithRelatives([
+            makeRelative({ name: 'Boy', sheHe: 'he' }),
+            makeRelative({ name: 'Girl', sheHe: 'she' }),
+            makeRelative({ name: 'Xiao', sheHe: '他' }),
+            makeRelative({ name: 'Mei', sheHe: '她' }),
+            makeRelative({ name: 'Loud', sheHe: 'SHE' })
+        ]);
+        const text = c.getRelativesDescription(365 * 10);
+        expect(text).toContain('son Boy');
+        expect(text).toContain('daughter Girl');
+        expect(text).toContain('son Xiao');
+        expect(text).toContain('daughter Mei');
+        expect(text).toContain('daughter Loud');
+    });
+
+    it('never emits NaN ages; renders the correct age when the day is valid', () => {
+        const c = makeCharWithRelatives([makeRelative({ name: 'Kid', birthTotalDays: 365 * 20 })]);
+        expect(c.getRelativesDescription(undefined as unknown as number)).not.toContain('NaN');
+        expect(c.getRelativesDescription(NaN)).not.toContain('NaN');
+        expect(c.getRelativesDescription(365 * 45)).toContain('age 24');
+    });
+
+    it('orders children oldest-first with unknown-birth entries last', () => {
+        const c = makeCharWithRelatives([
+            makeRelative({ name: 'Mid', birthTotalDays: 365 * 20 }),
+            makeRelative({ name: 'Unknown' }),
+            makeRelative({ name: 'Elder', birthTotalDays: 365 * 5 })
+        ]);
+        const text = c.getRelativesDescription(365 * 30);
+        const iElder = text.indexOf('Elder');
+        const iMid = text.indexOf('Mid');
+        const iUnknown = text.indexOf('Unknown');
+        expect(iElder).toBeGreaterThan(-1);
+        expect(iElder).toBeLessThan(iMid);
+        expect(iMid).toBeLessThan(iUnknown);
+    });
+
+    it('labels siblings older/younger with gendered nouns', () => {
+        const c = makeCharWithRelatives([
+            makeRelative({ name: 'Sis', relationship: 'Sibling', sheHe: 'she', birthTotalDays: 365 * 28 }),
+            makeRelative({ name: 'Bro', relationship: 'Sibling', sheHe: 'he', birthTotalDays: 365 * 35 })
+        ]);
+        c.birthTotalDays = 365 * 30;
+        const text = c.getRelativesDescription(365 * 30);
+        expect(text).toContain('older sister Sis');
+        expect(text).toContain('younger brother Bro');
     });
 });
