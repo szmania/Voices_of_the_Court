@@ -6,7 +6,10 @@ import { Message } from "../ts/conversation_interfaces";
 import { getEffectivePrompts } from "../conversation/promptBuilder";
 import * as fs from "fs";
 import * as path from "path";
-
+import { normalizeBattleReportText, escapeForCk3ScriptText } from "./battleReportText.js";
+import type { CampaignPlayerIdentity } from "../../shared/gameData/CampaignIdentity.js";
+import { buildContextFromGameData, type TimelineContext } from "../timelineManager.js";
+import { buildBattleReportHistoryRecord, saveBattleReportHistory } from "./battleReportHistory.js";
 export type BattleOutcome = "victory" | "defeat";
 export type BattleSide = "attacker" | "defender";
 type CommanderSide = "winner" | "loser";
@@ -31,7 +34,7 @@ export interface BattleSideResult {
     survivingTroops: number;
 }
 
-interface BattleReportData {
+export interface BattleReportData {
     slotId: string;
     legacySingleSlot?: boolean;
     playerId: string;
@@ -148,7 +151,7 @@ export class BattleReportGenerator {
         return Array.from(battleReportStatuses.values());
     }
 
-    public async generateBattleReport(gameData: GameData | undefined, debugLogPath: string, userFolderPath: string): Promise<string | null> {
+    public async generateBattleReport(gameData: GameData | undefined, debugLogPath: string, userFolderPath: string, identity?: CampaignPlayerIdentity): Promise<string | null> {
         try {
             const latestBattlesBySlot = this.extractBattleReportData(debugLogPath);
             if (!latestBattlesBySlot.length) {
@@ -191,6 +194,7 @@ export class BattleReportGenerator {
                         status: 'fallback_written', timestamp: Date.now()
                     });
                     battleReportCompletedSignatures.add(signature);
+                    await this.persistBattleReport(battleData, gameData, signature, fallbackReport, 'fallback', identity);
                     lastReport = fallbackReport;
                 }
             } catch (error) {
@@ -248,6 +252,7 @@ export class BattleReportGenerator {
                         status: 'llm_completed', timestamp: Date.now()
                     });
                     console.log(`Generated battle report for ${battleData.slotId}: ${report.substring(0, 100)}...`);
+                    await this.persistBattleReport(battleData, gameData, signature, report, 'generated', identity);
                     lastReport = report;
                 } catch (error) {
                     console.error(`Error improving battle report for ${battleData.slotId}: ${error}`);
@@ -264,6 +269,51 @@ export class BattleReportGenerator {
         } catch (error) {
             console.error(`Error generating battle report: ${error}`);
             return null;
+        }
+    }
+
+    /**
+     * Persist one battle report to the campaign-scoped history store. Skips
+     * with a warning when identity is unavailable (legacy mod / invalid
+     * snapshot) or when the timeline node is missing, matching the fail-closed
+     * convention. Errors are contained so a persistence failure never breaks
+     * the run-file delivery path.
+     */
+    private async persistBattleReport(
+        battleData: BattleReportData,
+        gameData: GameData | undefined,
+        signature: string,
+        content: string,
+        generationStatus: 'fallback' | 'generated',
+        identity?: CampaignPlayerIdentity
+    ): Promise<void> {
+        if (!identity) {
+            console.warn(`Battle report history skipped for ${battleData.slotId}: no campaign identity available (legacy mod or invalid snapshot).`);
+            return;
+        }
+        try {
+            const context: TimelineContext = buildContextFromGameData(gameData as any);
+            const nodeId = context.timelineNodeId;
+            if (!nodeId) {
+                console.warn(`Battle report history skipped for ${battleData.slotId}: no timeline node in the current context.`);
+                return;
+            }
+            const record = buildBattleReportHistoryRecord({
+                battleData,
+                gameData,
+                identity,
+                timeline: {
+                    nodeId,
+                    parentId: context.timelineParentId,
+                    checkpointEpoch: context.checkpointEpoch ?? 0
+                },
+                content,
+                generationStatus,
+                sourceRecordId: signature
+            });
+            await saveBattleReportHistory(record, identity);
+        } catch (error) {
+            console.error(`Failed to persist battle report history for ${battleData.slotId}:`, error);
         }
     }
 
@@ -610,20 +660,11 @@ remove_global_variable ?= votc_battle_report_pending_valid`;
     }
 
     private normalizeReport(text: string): string {
-        return text.trim()
-            .replace(/^["“”]+/, "")
-            .replace(/["“”]+$/, "")
-            .replace(/\\n|\/n|\r?\n/g, " ")
-            .replace(/\s{2,}/g, " ");
+        return normalizeBattleReportText(text);
     }
 
     private escapeForCk3Script(text: string): string {
-        return text
-            .replace(/\\(?!n)/g, "/")
-            .replace(/"/g, "“")
-            .replace(/'/g, "’")
-            .replace(/#/g, "＃")
-            .replace(/\r?\n/g, "\\n");
+        return escapeForCk3ScriptText(text);
     }
 
     private getOutputLanguage(): string {
