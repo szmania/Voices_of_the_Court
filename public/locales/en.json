@@ -1,4 +1,4 @@
-{
+﻿{
   "app": {
     "title": "Voices of the Court 2.0 - Community Edition"
   },
@@ -1595,7 +1595,8 @@
     "filter_type": "Whisper Type:",
     "tooltip_filter_type": "Filter whispers by section type.",
     "filter_type_all": "All Types",
-    "section_world": "Distant Lands",
+    "filter_type_battle": "Battle Reports",
+    "section_world": "Distant Lands"
     "section_realm": "The Realm",
     "section_court": "Your Court",
     "section_circle": "Inner Circle",
