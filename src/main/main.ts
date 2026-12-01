@@ -1045,6 +1045,44 @@ let lastSize = 0;
 let logPollIntervalMs = 2000;
 let logWatchActive = false;
 
+// CK3's debug.log is capped at 100,000 lines per session; past that the engine
+// stops appending, so VOTC triggers silently stop arriving. Warn once at 90k.
+const DEBUG_LOG_LINE_QUOTA = 100000;
+const DEBUG_LOG_QUOTA_WARN_AT = 90000;
+let logLineCount = 0;
+let logQuotaNotified = false;
+
+function countNewlines(text: string): number {
+    let count = 0;
+    for (let i = 0; i < text.length; i++) {
+        if (text.charCodeAt(i) === 10) count++; // '\n'
+    }
+    return count;
+}
+
+// Whole-file line count, used only at startup and after a log truncation
+// (both rare), so the O(file) scan is acceptable there.
+function readLogLineCount(filePath: string): number {
+    try {
+        return countNewlines(fs.readFileSync(filePath, 'utf8'));
+    } catch (err) {
+        console.warn(`readLogLineCount: could not read ${filePath}: ${err}`);
+        return 0;
+    }
+}
+
+function checkDebugLogQuota(): void {
+    if (logQuotaNotified || logLineCount < DEBUG_LOG_QUOTA_WARN_AT) return;
+    logQuotaNotified = true;
+    console.warn(`debug.log has reached ${logLineCount} lines (quota ${DEBUG_LOG_LINE_QUOTA}); warning the user.`);
+    dialog.showMessageBox({
+        type: 'warning',
+        title: t('dialog.log_quota_title'),
+        message: t('dialog.log_quota_message', { lines: String(logLineCount), limit: String(DEBUG_LOG_LINE_QUOTA) }),
+        buttons: [t('dialog.ok')]
+    });
+}
+
 function handleLogFileChange(curr: fs.Stats, prev: fs.Stats) {
     const debugLogPath = path.join(config.userFolderPath, 'logs', 'debug.log');
     if (curr.mtime > prev.mtime && curr.size > lastSize) {
@@ -1062,9 +1100,13 @@ function handleLogFileChange(curr: fs.Stats, prev: fs.Stats) {
             if (line) processLogLine(line);
         });
         lastSize = curr.size;
+        logLineCount += countNewlines(newContent);
+        checkDebugLogQuota();
     } else if (curr.size < lastSize) {
         // Log file was likely cleared/rotated
         lastSize = curr.size;
+        logLineCount = readLogLineCount(debugLogPath);
+        logQuotaNotified = false;
     }
 }
 
@@ -1080,6 +1122,7 @@ function startLogTailing() {
 
     try {
         lastSize = fs.statSync(debugLogPath).size;
+        logLineCount = readLogLineCount(debugLogPath);
         fs.watchFile(debugLogPath, { interval: logPollIntervalMs }, handleLogFileChange);
         logWatchActive = true;
     } catch (error) {
