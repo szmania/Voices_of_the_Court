@@ -646,7 +646,7 @@ export async function checkAndDeliverLetters() {
     }
 }
 
-function totalDaysToDateString(totalDays: number): string {
+export function totalDaysToDateString(totalDays: number): string {
     // The mod writes GetDateAsTotalDays, which is an absolute year*365+dayOfYear
     // count (verified: 430583 == 5 Sep 1179). Upstream's 867 + ... offset assumes
     // days-since-867 and shifts every displayed date 867 years into the future.
@@ -812,8 +812,16 @@ export function updateCurrentDate(newTotalDays: number) {
         getPlayerId(votcDataPath).then(result => {
             const newPlayerId = result.playerId;
             if (newPlayerId && oldPlayerId !== newPlayerId) {
-                console.log(`Player session changed from ${oldPlayerId} to ${newPlayerId}. Clearing cache.`);
+                console.log(`Player session changed from ${oldPlayerId} to ${newPlayerId}. Clearing cache and run files.`);
                 clearCachedGameData();
+                // Wipe and re-seed the run/ folder on a genuine switch between two
+                // known players. The null -> player transition is the initial
+                // detection after startup, where the just-seeded files (possibly
+                // holding an in-flight delivery that survived the restart) must
+                // be preserved.
+                if (oldPlayerId != null) {
+                    resetRunFilesForPlayerSwitch();
+                }
                 currentSessionPlayerId = newPlayerId;
                 broadcastCurrentSessionPlayer();
                 processQueuedApprovals(newPlayerId);
@@ -960,7 +968,7 @@ function dispatchTrigger(keyword: string): void {
     clipboardListener.emit(keyword);
 }
 
-function processLogLine(line: string) {
+export function processLogLine(line: string) {
     // Save-load identity from the mod's load relay: the earliest identity signal
     // of a session, and the only one available before the first conversation.
     observeCampaignLoadLine(line);
@@ -1143,6 +1151,98 @@ function setLogPollInterval(ms: number) {
 }
 
 
+// Blank heartbeat placeholder shared by every run-file channel seed. The
+// mod-side pollers execute these files on a ~1-2s beat; a missing or empty
+// file makes CK3 spam debug.log with `console_failure: No such file in run/`
+// or `console_failure: Effect is empty`.
+function seedRunFiles(userFolderPath: string): void {
+    const heartbeat = "debug_log = \"[Localize('talk_event.9999.desc')]\"";
+    const runFolderPath = path.join(userFolderPath, 'run');
+    if (!fs.existsSync(runFolderPath)) {
+        fs.mkdirSync(runFolderPath, { recursive: true });
+        console.log(`Created CK3 run folder at: ${runFolderPath}`);
+    }
+    // Always (re)initialize votc_ce_letters.txt to the blank placeholder: the
+    // mod-side letters_runner executes it unconditionally on every write-letter
+    // interaction, so a stale reply left over from an earlier session or a
+    // timed-out delivery would re-fire the moment the player writes a new
+    // letter in game.
+    const lettersFilePath = path.join(runFolderPath, 'votc_ce_letters.txt');
+    fs.writeFileSync(lettersFilePath, '\uFEFF' + heartbeat, 'utf-8');
+    console.log(`Initialized blank votc_ce_letters.txt at: ${lettersFilePath}`);
+    // votc_ce.txt is executed only on demand; create-if-missing is enough.
+    const votcFilePath = path.join(runFolderPath, 'votc_ce.txt');
+    if (!fs.existsSync(votcFilePath)) {
+        fs.writeFileSync(votcFilePath, '', 'utf-8');
+        console.log(`Created blank votc_ce.txt at: ${votcFilePath}`);
+    }
+    // npcltr is create-if-missing only: an in-flight delivery's content must
+    // survive an app restart (LetterManager.clearNpcltrFile owns its blank state).
+    const npcltrFilePath = path.join(runFolderPath, 'votc_ce_npcltr.txt');
+    if (!fs.existsSync(npcltrFilePath)) {
+        fs.writeFileSync(npcltrFilePath, '\uFEFF' + heartbeat, 'utf-8');
+        console.log(`Initialized blank votc_ce_npcltr.txt at: ${npcltrFilePath}`);
+    }
+    // Remaining heartbeat channels: create-if-missing + emptiness seed
+    // (3 bytes = a bare UTF-8 BOM, which is effectively empty).
+    const heartbeatFiles = [
+        'votc_ce_whisper.txt',
+        'votc_ce_letter_actions.txt',
+        ...Array.from({ length: 8 }, (_, i) => `votc_ce_incomingletter_v2_${i + 1}.txt`)
+    ];
+    for (const filename of heartbeatFiles) {
+        const filePath = path.join(runFolderPath, filename);
+        let needsSeed = !fs.existsSync(filePath);
+        if (!needsSeed) {
+            needsSeed = fs.statSync(filePath).size <= 3;
+        }
+        if (needsSeed) {
+            fs.writeFileSync(filePath, '\uFEFF' + heartbeat, 'utf-8');
+            console.log(`Initialized blank ${filename} at: ${filePath}`);
+        }
+    }
+}
+
+// Player switch: clear session-specific run files so scripts belonging to the
+// previous character's session (in-flight letter replies, letter actions,
+// incoming-letter deliveries) can never be executed by the mod-side pollers
+// under the new player. The npcltr and whisper channels preserve in-flight
+// deliveries across player switches (matching the startup behavior).
+function resetRunFilesForPlayerSwitch(): void {
+    if (!config || !config.userFolderPath) return;
+    const runFolderPath = path.join(config.userFolderPath, 'run');
+    
+    // Clear only the session-specific run files (letters, actions, incoming)
+    // These are tied to a specific player character and should not persist
+    const sessionSpecificFiles = [
+        'votc_ce_letters.txt',
+        'votc_ce_letter_actions.txt',
+        ...Array.from({ length: 8 }, (_, i) => `votc_ce_incomingletter_v2_${i + 1}.txt`)
+    ];
+    
+    try {
+        for (const filename of sessionSpecificFiles) {
+            const filePath = path.join(runFolderPath, filename);
+            if (fs.existsSync(filePath)) {
+                fs.unlinkSync(filePath);
+            }
+        }
+        console.log(`Cleared session-specific run files on player switch in: ${runFolderPath}`);
+    } catch (err) {
+        console.warn(`Could not clear session-specific run files on player switch: ${err}`);
+    }
+    
+    // The letters-channel in-flight tracker points at a file that was just
+    // deleted; reset it so the new session's deliveries are not blocked until
+    // the 60s delivery timeout fires. lastNpcltrSentToGame is deliberately kept:
+    // its file survives the switch, so the gate must keep blocking new npcltr
+    // writes until the preserved delivery is taken or the timeout clears it.
+    lastLetterSentToGame = null;
+
+    // Re-seed the heartbeat placeholders for the cleared files
+    seedRunFiles(config.userFolderPath);
+}
+
 app.on('ready',  async () => {
     await initializeChatGPT(() => [mainConfigWindow, configWindow?.window]).catch(() => {
         console.warn('ChatGPT subscription authentication could not initialize. Existing providers remain available.');
@@ -1196,97 +1296,7 @@ app.on('ready',  async () => {
 
     // Initialize blank run files (votc_ce_letters.txt and votc_ce.txt) if they don't exist
     if (config.userFolderPath) {
-        const runFolderPath = path.join(config.userFolderPath, 'run');
-        if (!fs.existsSync(runFolderPath)) {
-            fs.mkdirSync(runFolderPath, { recursive: true });
-            console.log(`Created CK3 run folder at: ${runFolderPath}`);
-        }
-        const lettersFilePath = path.join(runFolderPath, 'votc_ce_letters.txt');
-        // Always (re)initialize votc_ce_letters.txt to the blank placeholder. The
-        // mod-side letters_runner executes this file unconditionally on
-        // every write-letter interaction, so a stale reply left over from
-        // an earlier session or a timed-out delivery would re-fire the
-        // moment the player writes a new letter in game. votc_ce.txt keeps
-        // the create-if-missing behaviour - it is executed only on demand.
-        fs.writeFileSync(lettersFilePath, '\uFEFF' + "debug_log = \"[Localize('talk_event.9999.desc')]\"", 'utf-8');
-        console.log(`Initialized blank votc_ce_letters.txt at: ${lettersFilePath}`);
-        const votcFilePath = path.join(runFolderPath, 'votc_ce.txt');
-        if (!fs.existsSync(votcFilePath)) {
-            fs.writeFileSync(votcFilePath, '', 'utf-8');
-            console.log(`Created blank votc_ce.txt at: ${votcFilePath}`);
-        }
-        // Create-if-missing seed for the NPC-initiative (npcltr) channel: the
-        // mod-side pollers (letters_runner _show_npcltr + the backstop runner)
-        // execute `run votc_ce_npcltr.txt` on a ~2s beat unconditionally, so
-        // until the first NPC letter delivery the missing file spams CK3's
-        // debug.log with `console_failure: No such file in run/`. The blank
-        // heartbeat placeholder is byte-identical to what
-        // LetterManager.clearNpcltrFile writes; unlike votc_ce_letters.txt this
-        // is NOT re-written on every startup - an in-flight delivery's content
-        // must survive an app restart.
-        const npcltrFilePath = path.join(runFolderPath, 'votc_ce_npcltr.txt');
-        if (!fs.existsSync(npcltrFilePath)) {
-            fs.writeFileSync(npcltrFilePath, '\uFEFF' + "debug_log = \"[Localize('talk_event.9999.desc')]\"", 'utf-8');
-            console.log(`Initialized blank votc_ce_npcltr.txt at: ${npcltrFilePath}`);
-        }
-        // Create-if-missing + emptiness seed for the whisper (VOTC-195) channel:
-        // the mod-side whisper runner executes `run votc_ce_whisper.txt` on a
-        // ~2s beat unconditionally, so a missing, empty, or BOM-only file spams
-        // CK3's debug.log with `console_failure: No such file in run/` or
-        // `console_failure: Effect is empty` on every beat. The blank heartbeat
-        // placeholder is byte-identical to what clearWhisperRunFile writes; a
-        // file that already holds real content (an in-flight whisper reply) is
-        // left untouched so it survives an app restart.
-        const whisperFilePath = path.join(runFolderPath, 'votc_ce_whisper.txt');
-        let whisperFileNeedsSeed = !fs.existsSync(whisperFilePath);
-        if (!whisperFileNeedsSeed) {
-            // 3 bytes = a bare UTF-8 BOM; anything at or below it is effectively empty.
-            whisperFileNeedsSeed = fs.statSync(whisperFilePath).size <= 3;
-        }
-        if (whisperFileNeedsSeed) {
-            fs.writeFileSync(whisperFilePath, '\uFEFF' + "debug_log = \"[Localize('talk_event.9999.desc')]\"", 'utf-8');
-            console.log(`Initialized blank votc_ce_whisper.txt at: ${whisperFilePath}`);
-        }
-        // Create-if-missing + emptiness seed for the letter actions channel (VOTC-194 §42.3):
-        // the mod-side letters_runner executes `run votc_ce_letter_actions.txt` on a
-        // ~2s beat (via _show3) when votc_pending_letter_action is set, so a missing,
-        // empty, or BOM-only file spams CK3's debug.log with `console_failure:
-        // No such file in run/` or `console_failure: Effect is empty` on every beat.
-        // The blank heartbeat placeholder matches the heartbeat used for the
-        // votc_ce_letters.txt / votc_ce_whisper.txt channels; a file that
-        // already holds real content (a pending letter action) is left untouched
-        // so it survives an app restart.
-        const letterActionsFilePath = path.join(runFolderPath, 'votc_ce_letter_actions.txt');
-        let letterActionsFileNeedsSeed = !fs.existsSync(letterActionsFilePath);
-        if (!letterActionsFileNeedsSeed) {
-            // 3 bytes = a bare UTF-8 BOM; anything at or below it is effectively empty.
-            letterActionsFileNeedsSeed = fs.statSync(letterActionsFilePath).size <= 3;
-        }
-        if (letterActionsFileNeedsSeed) {
-            fs.writeFileSync(letterActionsFilePath, '\uFEFF' + "debug_log = \"[Localize('talk_event.9999.desc')]\"", 'utf-8');
-            console.log(`Initialized blank votc_ce_letter_actions.txt at: ${letterActionsFilePath}`);
-        }
-        // Create-if-missing + emptiness seed for the 8 incoming-letter channels
-        // (VOTC-194 §37.2.5): the mod-side letters_runner states _show_incoming_1..8
-        // execute `run votc_ce_incomingletter_v2_N.txt` on a ~1-2s beat while
-        // votc_incoming_letter_N is set, so a missing, empty, or BOM-only file spams
-        // CK3's debug.log with `console_failure: No such file in run/` during the
-        // whole pre-write window (slot occupied, the app has not written the file
-        // yet). The blank heartbeat placeholder is byte-identical to the other
-        // channel seeds; a file that already holds real content (an in-flight
-        // delivery) is left untouched so it survives an app restart.
-        for (let slot = 1; slot <= 8; slot++) {
-            const incomingFilePath = path.join(runFolderPath, `votc_ce_incomingletter_v2_${slot}.txt`);
-            let incomingFileNeedsSeed = !fs.existsSync(incomingFilePath);
-            if (!incomingFileNeedsSeed) {
-                // 3 bytes = a bare UTF-8 BOM; anything at or below it is effectively empty.
-                incomingFileNeedsSeed = fs.statSync(incomingFilePath).size <= 3;
-            }
-            if (incomingFileNeedsSeed) {
-                fs.writeFileSync(incomingFilePath, '\uFEFF' + "debug_log = \"[Localize('talk_event.9999.desc')]\"", 'utf-8');
-                console.log(`Initialized blank votc_ce_incomingletter_v2_${slot}.txt at: ${incomingFilePath}`);
-            }
-        }
+        seedRunFiles(config.userFolderPath);
     } else {
         console.warn('Cannot initialize run files: userFolderPath is not configured.');
     }
