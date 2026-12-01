@@ -1018,6 +1018,8 @@
     "ok": "OK",
     "letter_thread_full_title": "Fil de lettres plein",
     "letter_thread_full_message": "Le fil de lettres est plein (9/9). Veuillez vous rendre dans le panneau des décisions en jeu et sélectionner 'VOTC Release Letter Thread' pour continuer à envoyer des lettres.",
+    "log_quota_title": "Avertissement de quota du journal de debogage",
+    "log_quota_message": "Le debug.log de CK3 a atteint {lines} lignes (limite : {limit}). Redemarrez le jeu pour reinitialiser le journal et eviter des problemes de performance.",
     "announcement_title": "Nouvelles ressources communautaires !",
     "announcement_message": "Nous avons un nouveau serveur Discord, un nouveau mod Steam et un site web !\n\nDiscord : Rejoignez notre communauté pour du soutien et des discussions.\nSteam : Découvrez 'Voices of the Court 2.0 - Community Edition' sur le Steam Workshop.\nSite web : Visitez notre nouveau site web pour la documentation et plus encore.",
     "join_discord": "Rejoindre Discord",

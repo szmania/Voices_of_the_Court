@@ -1082,6 +1082,8 @@
     "ok": "확인",
     "letter_thread_full_title": "편지 스레드 가득 참",
     "letter_thread_full_message": "편지 스레드가 가득 찼습니다 (9/9). 게임 내 결정 패널로 이동하여 'VOTC 편지 스레드 해제'를 선택하여 편지를 계속 보내십시오.",
+    "log_quota_title": "디버그 로그 할당량 경고",
+    "log_quota_message": "CK3의 debug.log가 {lines}줄에 도달했습니다 (한도: {limit}). 성능 문제를 방지하려면 게임을 다시 시작하여 로그를 초기화하세요.",
     "announcement_title": "새로운 커뮤니티 리소스!",
     "announcement_message": "새로운 Discord 서버, 새로운 Steam 모드, 그리고 웹사이트가 생겼습니다!\n\nDiscord: 지원 및 토론을 위해 커뮤니티에 가입하세요.\nSteam: Steam 창작마당에서 'Voices of the Court 2.0 - Community Edition'을 확인하세요.\n웹사이트: 문서 등을 보려면 새 웹사이트를 방문하세요.",
     "join_discord": "Discord 가입",
