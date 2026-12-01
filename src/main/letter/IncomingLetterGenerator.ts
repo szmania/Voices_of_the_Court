@@ -466,10 +466,10 @@ export class IncomingLetterGenerator {
                         const idx = own.lastIndexOf(contextMarker, searchFrom);
                         if (idx < 0) break;
 
-                        // Full line containing the marker (may extend into the overlap).
-                        const lineStart = text.lastIndexOf('\n', idx) + 1;
+                        // Line from the marker onward (may extend into the overlap); slicing
+                        // from idx keeps the engine timestamp prefix out of the parsed fields.
                         const eol = text.indexOf('\n', idx);
-                        const contextLine = text.slice(lineStart, eol >= 0 ? eol : text.length).replace(/\r$/, '');
+                        const contextLine = text.slice(idx, eol >= 0 ? eol : text.length).replace(/\r$/, '');
                         const parts = contextLine.split('/;/').map(part => part.trim());
                         const slot = parts[2];
                         const type = parts[3];

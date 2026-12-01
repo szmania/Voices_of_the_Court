@@ -1080,6 +1080,8 @@
     "ok": "OK",
     "letter_thread_full_title": "Hilo de cartas lleno",
     "letter_thread_full_message": "El hilo de cartas está lleno (9/9). Por favor, ve al panel de Decisiones en el juego y selecciona 'VOTC Release Letter Thread' para continuar enviando cartas.",
+    "log_quota_title": "Advertencia de cuota del registro de depuracion",
+    "log_quota_message": "El debug.log de CK3 ha alcanzado {lines} lineas (limite: {limit}). Reinicia el juego para restablecer el registro y evitar problemas de rendimiento.",
     "announcement_title": "¡Nuevos recursos de la comunidad!",
     "announcement_message": "¡Tenemos un nuevo servidor de Discord, un nuevo mod de Steam y una página web!\n\nDiscord: Únete a nuestra comunidad para obtener ayuda y debatir.\nSteam: Echa un vistazo a 'Voices of the Court 2.0 - Community Edition' en la Steam Workshop.\nWeb: Visita nuestra nueva página web para documentación y más.",
     "join_discord": "Unirse a Discord",

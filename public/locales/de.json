@@ -1081,6 +1081,8 @@
     "ok": "OK",
     "letter_thread_full_title": "Brief-Thread voll",
     "letter_thread_full_message": "Der Brief-Thread ist voll (9/9). Bitte gehen Sie zum Entscheidungs-Panel im Spiel und wählen Sie 'VOTC Release Letter Thread', um weiterhin Briefe zu senden.",
+    "log_quota_title": "Debug-Log-Kontingent-Warnung",
+    "log_quota_message": "CK3s debug.log hat {lines} Zeilen erreicht (Limit: {limit}). Starte das Spiel neu, um das Log zurueckzusetzen und Leistungsprobleme zu vermeiden.",
     "announcement_title": "Neue Community-Ressourcen!",
     "announcement_message": "Wir haben einen neuen Discord-Server, einen neuen Steam-Mod und eine Webseite!\n\nDiscord: Treten Sie unserer Community für Support und Diskussionen bei.\nSteam: Schauen Sie sich 'Voices of the Court 2.0 - Community Edition' im Steam Workshop an.\nWebseite: Besuchen Sie unsere neue Webseite für Dokumentation und mehr.",
     "join_discord": "Discord beitreten",
