@@ -6,7 +6,13 @@ import * as gameDataCache from '../src/main/gameDataCache';
 import { _private_setCurrentTotalDays, _private_getStoredLetters, _private_setLastLetterSentToGame, _private_setSessionPlayerId } from '../src/main/main';
 
 jest.mock('../src/shared/gameData/parseLog');
-jest.mock('../src/main/letter/LetterManager');
+jest.mock('../src/main/letter/LetterManager', () => {
+    const instance = { deliverLetter: jest.fn(), hasPendingLetterFallbacks: () => false, flushNextLetterFallback: jest.fn() };
+    return { LetterManager: { getInstance: () => instance } };
+});
+// userDataCheck imports Electron's original-fs, which does not exist under jest;
+// the delivery path never calls it (same mock pattern as pendingReplyDelivery.test.ts).
+jest.mock('../src/main/userDataCheck', () => ({checkUserData: jest.fn()}));
 
 describe('VOTC-146: Game Data Parsing Fixes', () => {
     let consoleWarnSpy: jest.SpyInstance;

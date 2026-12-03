@@ -1080,8 +1080,6 @@
     "ok": "确定",
     "letter_thread_full_title": "信件线程已满",
     "letter_thread_full_message": "信件线程已满 (9/9)。请前往游戏内的决策面板并选择“VOTC释放信件线程”以继续发送信件。",
-    "log_quota_title": "调试日志配额警告",
-    "log_quota_message": "CK3 的 debug.log 已达到 {lines} 行（上限：{limit}）。请重启游戏以重置日志，避免性能问题。",
     "announcement_title": "新的社区资源！",
     "announcement_message": "我们有了新的 Discord 服务器、新的 Steam 模组和一个网站！\n\nDiscord：加入我们的社区进行支持和讨论。\nSteam：在 Steam 创意工坊中查看“Voices of the Court 2.0 - Community Edition”。\n网站：访问我们的新网站获取文档等更多信息。",
     "join_discord": "加入 Discord",

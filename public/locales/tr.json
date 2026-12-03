@@ -1079,8 +1079,6 @@
     "ok": "Tamam",
     "letter_thread_full_title": "Mektup Dizisi Dolu",
     "letter_thread_full_message": "Mektup dizisi dolu (9/9). Mektup göndermeye devam etmek için lütfen oyun içi Kararlar (Decisions) paneline gidin ve 'VOTC Release Letter Thread' seçeneğini seçin.",
-    "log_quota_title": "Hata Ayiklama Gunlugu Kotasi Uyarisi",
-    "log_quota_message": "CK3un debug.log dosyasi {lines} satira ulasti (sinir: {limit}). Performans sorunlarini onlemek icin gunlugu sifirlamak amaciyla oyunu yeniden baslatin.",
     "announcement_title": "Yeni Topluluk Kaynakları!",
     "announcement_message": "Yeni bir Discord sunucumuz, yeni bir Steam modumuz ve bir web sitemiz var!\n\nDiscord: Destek ve tartışma için topluluğumuza katılın.\nSteam: Steam Atölyesi'ndeki 'Voices of the Court 2.0 - Community Edition' moduna göz atın.\nWeb Sitesi: Belgeler ve daha fazlası için yeni web sitemizi ziyaret edin.",
     "join_discord": "Discord'a Katıl",

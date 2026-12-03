@@ -1097,8 +1097,6 @@
     "ok": "OK",
     "letter_thread_full_title": "手紙のスレッドがいっぱいです",
     "letter_thread_full_message": "手紙のスレッドがいっぱいです（9/9）。ゲーム内の決定パネルに移動し、「VOTCリリースレタースレッド」を選択して、手紙の送信を続けてください。",
-    "log_quota_title": "デバッグログの容量警告",
-    "log_quota_message": "CK3のdebug.logが{lines}行に達しました（上限：{limit}）。パフォーマンスの問題を避けるため、ゲームを再起動してログをリセットしてください。",
     "announcement_title": "新しいコミュニティリソース！",
     "announcement_message": "新しい Discord サーバー、新しい Steam モッド、そしてウェブサイトができました！\n\nDiscord：サポートと議論のためにコミュニティに参加してください。\nSteam：Steam ワークショップで「Voices of the Court 2.0 - Community Edition」をチェックしてください。\nウェブサイト：ドキュメントなどの詳細については、新しいウェブサイトをご覧ください。",
     "join_discord": "Discord に参加",
