@@ -1605,10 +1605,12 @@
     "filter_type": "種類:",
     "tooltip_filter_type": "セクション別にささやきをフィルタリングします。",
     "filter_type_all": "すべての種類",
+    "filter_type_battle": "戦闘報告",
     "section_world": "ささやき: 遠い土地",
     "section_realm": "ささやき: 領土",
     "section_court": "ささやき: あなたの宮廷",
     "section_circle": "ささやき: 内輪",
+    "section_battle": "戦闘報告",
     "search_placeholder": "ささやきを検索...",
     "tooltip_search": "セクション、キャラクター、またはコンテンツによってささやきを検索します。"
   },

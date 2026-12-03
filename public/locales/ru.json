@@ -1588,10 +1588,12 @@
     "filter_type": "Тип:",
     "tooltip_filter_type": "Фильтровать шёпот по типу раздела.",
     "filter_type_all": "Все типы",
+    "filter_type_battle": "Отчёты о сражениях",
     "section_world": "Шёпот: Дальние земли",
     "section_realm": "Шёпот: Королевство",
     "section_court": "Шёпот: Ваш двор",
     "section_circle": "Шёпот: Внутренний круг",
+    "section_battle": "Отчёты о сражениях",
     "search_placeholder": "Поиск шёпота...",
     "tooltip_search": "Поиск шёпота по разделу, персонажам или содержимому."
   },

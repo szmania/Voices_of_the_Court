@@ -2022,13 +2022,23 @@ Statement by ${character.fullName}:`
 
         try {
             // 调用LLM API生成消息
-            const response = await this.textGenApiConnection.complete(prompt, false, {
-                max_tokens: this.config.maxTokens,
-                temperature: this.config.textGenerationApiConnectionConfig.parameters.temperature
-            }, undefined, this.abortController?.signal);
+            let response: any = null;
+            for (let attempt = 1; attempt <= 2; attempt++) {
+                response = await this.textGenApiConnection.complete(prompt, false, {
+                    max_tokens: this.config.maxTokens,
+                    temperature: this.config.textGenerationApiConnectionConfig.parameters.temperature
+                }, undefined, this.abortController?.signal);
+
+                if (response && (response as any).trim?.() !== '') {
+                    break;
+                }
+                if (attempt < 2) {
+                    console.debug(`Empty response from LLM for character ${character.fullName}; retrying once`);
+                }
+            }
 
             if (!response || (response as any).trim?.() === '') {
-                console.warn(`Empty response from LLM for character ${character.fullName}`);
+                console.warn(`Empty response from LLM for character ${character.fullName} after retry`);
                 return null;
             }
 

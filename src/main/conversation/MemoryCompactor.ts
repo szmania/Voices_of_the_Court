@@ -437,7 +437,7 @@ class Phase1Compactor {
                 summaryContent = llmResult.summary;
                 entities = llmResult.entities;
             } catch (error) {
-                console.warn('LLM summarization failed, falling back to regex:', error);
+                console.debug('LLM summarization failed, falling back to regex:', error);
                 summaryContent = this.heuristicSummarize(conversationText, currentSummary);
                 entities = this.extractEntitiesRegex(conversationText);
             }

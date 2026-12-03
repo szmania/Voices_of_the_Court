@@ -1572,10 +1572,12 @@
     "filter_type": "Tipo:",
     "tooltip_filter_type": "Filtrar sussurros por tipo de seção.",
     "filter_type_all": "Todos os Tipos",
+    "filter_type_battle": "Relatórios de Batalha",
     "section_world": "Sussurro: Terras Distantes",
     "section_realm": "Sussurro: O Reino",
     "section_court": "Sussurro: Sua Corte",
     "section_circle": "Sussurro: Círculo Íntimo",
+    "section_battle": "Relatórios de Batalha",
     "search_placeholder": "Pesquisar sussurros...",
     "tooltip_search": "Pesquisar sussurros por seção, personagens ou conteúdo."
   },

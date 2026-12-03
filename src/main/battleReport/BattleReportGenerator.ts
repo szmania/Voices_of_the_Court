@@ -227,14 +227,24 @@ export class BattleReportGenerator {
                         }
                     ];
 
-                    const response = await this.apiConnection.complete(messages, false, {
-                        max_tokens: Math.min(this.config.maxTokens || 800, 900),
-                        temperature: this.config.textGenerationApiConnectionConfig.parameters.temperature
-                    });
+                    let responseText = '';
+                    for (let attempt = 1; attempt <= 2; attempt++) {
+                        const response = await this.apiConnection.complete(messages, false, {
+                            max_tokens: Math.min(this.config.maxTokens || 800, 900),
+                            temperature: this.config.textGenerationApiConnectionConfig.parameters.temperature
+                        });
 
-                    const responseText = typeof response === 'string' ? response : (response?.content ?? '');
+                        responseText = typeof response === 'string' ? response : (response?.content ?? '');
+                        if (responseText && responseText.trim() !== '') {
+                            break;
+                        }
+                        if (attempt < 2) {
+                            console.debug(`Empty response from LLM for ${battleData.slotId}; retrying once`);
+                        }
+                    }
+
                     if (!responseText || responseText.trim() === "") {
-                        console.warn(`Empty response from LLM for ${battleData.slotId}; keeping fallback report`);
+                        console.debug(`[BattleReport] Empty LLM response for slot ${battleData.slotId}, using fallback report`);
                         continue;
                     }
 

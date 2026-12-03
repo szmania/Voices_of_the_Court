@@ -1590,10 +1590,12 @@
     "filter_type": "유형:",
     "tooltip_filter_type": "섹션별로 속삭기를 필터링합니다.",
     "filter_type_all": "모든 유형",
+    "filter_type_battle": "전투 보고서",
     "section_world": "속삭임: 원거리 지역",
     "section_realm": "속삭임: 영지",
     "section_court": "속삭임: 당신의 궁정",
     "section_circle": "속삭임: 내원",
+    "section_battle": "전투 보고서",
     "search_placeholder": "속삭기 검색...",
     "tooltip_search": "섹션, 캐릭터, 또는 콘텐츠에 따라 속삭임을 검색합니다."
   },

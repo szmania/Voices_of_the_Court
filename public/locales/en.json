@@ -1,4 +1,4 @@
-﻿{
+{
   "app": {
     "title": "Voices of the Court 2.0 - Community Edition"
   },
@@ -1602,6 +1602,7 @@
     "section_realm": "Whisper: The Realm",
     "section_court": "Whisper: Your Court",
     "section_circle": "Whisper: Inner Circle",
+    "section_battle": "Battle Reports",
     "search_placeholder": "Search whispers...",
     "tooltip_search": "Search whispers by section, character, or content."
   },

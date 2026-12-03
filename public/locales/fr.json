@@ -1599,10 +1599,12 @@
     "filter_type": "Type :",
     "tooltip_filter_type": "Filtrer les murmures par type de section.",
     "filter_type_all": "Tous les types",
+    "filter_type_battle": "Rapports de bataille",
     "section_world": "Murmure : Terres lointaines",
     "section_realm": "Murmure : Le royaume",
     "section_court": "Murmure : Votre cour",
     "section_circle": "Murmure : Cercle intérieur",
+    "section_battle": "Rapports de bataille",
     "search_placeholder": "Rechercher des murmures...",
     "tooltip_search": "Rechercher des murmures par section, personnages ou contenu."
   },

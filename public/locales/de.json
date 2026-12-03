@@ -1589,10 +1589,12 @@
     "filter_type": "Typ:",
     "tooltip_filter_type": "Flüstern nach Abschnittstyp filtern.",
     "filter_type_all": "Alle Typen",
+    "filter_type_battle": "Schlachtberichte",
     "section_world": "Flüstern: Ferne Länder",
     "section_realm": "Flüstern: Das Reich",
     "section_court": "Flüstern: Ihr Hof",
     "section_circle": "Flüstern: Innerer Kreis",
+    "section_battle": "Schlachtberichte",
     "search_placeholder": "Flüstern suchen...",
     "tooltip_search": "Flüstern nach Abschnitt, Charakteren oder Inhalt suchen."
   },
