@@ -105,7 +105,7 @@ async function init() {
     }
 
     setupEventListeners();
-    startRefreshInterval();
+    await refreshWhispers(false);
 }
 
 function setupEventListeners() {
@@ -266,7 +266,7 @@ function filterAndRenderWhispers() {
                 <button type="button" class="whisper-card-delete" data-i18n-title="whispers.delete" title="Delete">&#128465;</button>
             </div>
             <div class="whisper-card-meta">
-                <span>${rec.section}</span>
+                <span class="whisper-section-label" data-i18n="whispers.section_${rec.section.toLowerCase()}">${sectionLabel}</span>
                 <span>&middot;</span>
                 <span>${rec.cadenceDays}d</span>
                 <span>&middot;</span>

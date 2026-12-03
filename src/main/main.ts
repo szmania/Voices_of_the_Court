@@ -23,6 +23,7 @@ import { Letter as ILetter, StoredLetter } from "./letter/letterInterfaces";
 import { LetterReplyGenerator } from "./letter/LetterReplyGenerator";
 import { WhisperReplyGenerator, detectWhisperRequestFromLog, clearWhisperRunFile, type WhisperRequestInfo } from "./whisper/WhisperReplyGenerator";
 import { getWhisperPlayerIds, getWhispersForPlayer, deleteWhisper } from "./whisper/whisperManager";
+import { getDispatchPlayerIds } from "./battleReport/battleReportHistory";
 import { IncomingLetterGenerator } from "./letter/IncomingLetterGenerator";
 import { loadIncomingLetterPrompts } from "./letter/incomingLetterPromptsLoader";
 import { LetterManager } from "./letter/LetterManager";
@@ -2519,7 +2520,17 @@ clipboardListener.on('VOTC:BATTLE_REPORT', async () => {
         await sleep(250); // Wait for the battle's log lines to flush
         const debugLogPath = path.join(config.userFolderPath, 'logs', 'debug.log');
         const gameData = await parseLog(debugLogPath) ?? getCachedGameData() ?? undefined;
-        const report = await battleReportGenerator.generateBattleReport(gameData, debugLogPath, config.userFolderPath);
+        // Capture the campaign identity from the parsed snapshot so the
+        // generator can persist the battle report to the campaign-scoped
+        // history store. Fail-closed: without identity the generator skips
+        // persistence with a warning and run-file delivery is unaffected.
+        let battleIdentity: ReturnType<typeof buildContextFromGameData>['identity'];
+        try {
+            battleIdentity = gameData ? buildContextFromGameData(gameData).identity : undefined;
+        } catch (error) {
+            console.warn(`Could not resolve campaign identity for battle report persistence: ${error}`);
+        }
+        const report = await battleReportGenerator.generateBattleReport(gameData, debugLogPath, config.userFolderPath, battleIdentity);
         if (report) {
             console.log('Battle report generated and written to the run folder.');
         }
@@ -4101,7 +4112,17 @@ ipcMain.handle('delete-letter', async (event, { playerId, characterId, letterId 
 ipcMain.handle('get-whisper-players', async () => {
     console.log('IPC: Received get-whisper-players event.');
     try {
-        const playerIds = getWhisperPlayerIds();
+        // Union the whisper dir scan with the dispatch (battle report) player
+        // ids so players that only have battle reports still appear in the
+        // Dispatches & Whispers tab. Deduped by id; the existing name
+        // resolution and sort order below are unchanged.
+        const seenPlayerIds = new Set<string>();
+        const playerIds: { id: string }[] = [];
+        for (const { id } of [...getWhisperPlayerIds(), ...getDispatchPlayerIds()]) {
+            if (seenPlayerIds.has(id)) continue;
+            seenPlayerIds.add(id);
+            playerIds.push({ id });
+        }
         // Resolve player names from the character map, falling back to "Player <id>".
         const players = await Promise.all(playerIds.map(async ({ id }) => {
             let name = `Player ${id}`;

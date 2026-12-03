@@ -591,6 +591,10 @@ export class ApiConnection{
                         }
                     }
 
+                    const promptLength = Array.isArray(prompt)
+                        ? prompt.reduce((sum: number, m: any) => sum + (typeof m === 'string' ? m.length : (m?.content?.length ?? 0)), 0)
+                        : (typeof prompt === 'string' ? prompt.length : 0);
+                    console.debug(`[LLM] Empty response from provider ${this.type} model ${this.model} on attempt ${retries + 1}, prompt length: ${promptLength}`);
                     if (!response || response.trim() === "") {
                         console.error("Empty response parsed from chat completion:", JSON.stringify(completion, null, 2));
                         throw { code: 599, error: { message: "No response" } };
@@ -656,6 +660,10 @@ export class ApiConnection{
                         }
                     }
 
+                    const promptLength = Array.isArray(prompt)
+                        ? prompt.reduce((sum: number, m: any) => sum + (typeof m === 'string' ? m.length : (m?.content?.length ?? 0)), 0)
+                        : (typeof prompt === 'string' ? prompt.length : 0);
+                    console.debug(`[LLM] Empty response from provider ${this.type} model ${this.model} on attempt ${retries + 1}, prompt length: ${promptLength}`);
                     if (!response || response.trim() === "") {
                         console.error("Empty response parsed from completion endpoint:", JSON.stringify(completion, null, 2));
                         throw { code: 599, error: { message: "No response" } };
@@ -726,6 +734,7 @@ export class ApiConnection{
 
         }
 
+        console.debug(`[LLM] All retries exhausted, returning empty string`);
         console.debug(`Failed after ${MAX_RETRIES} retries.`);
         //throw new Error(`Unable to complete request after ${MAX_RETRIES} retries.`);
         return ""
