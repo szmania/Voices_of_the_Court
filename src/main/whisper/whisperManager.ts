@@ -7,7 +7,7 @@ import { RunFileManager } from '../RunFileManager.js';
 export interface WhisperRecord {
     id: string;
     playerId: string;
-    section: 'WORLD' | 'REALM' | 'COURT' | 'CIRCLE';
+    section: 'WORLD' | 'REALM' | 'COURT' | 'CIRCLE' | 'BATTLE';
     sectionLabel: string;
     cadenceDays: number;
     gameDateTotalDays: number;
