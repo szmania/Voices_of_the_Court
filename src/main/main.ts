@@ -23,7 +23,7 @@ import { Letter as ILetter, StoredLetter } from "./letter/letterInterfaces";
 import { LetterReplyGenerator } from "./letter/LetterReplyGenerator";
 import { WhisperReplyGenerator, detectWhisperRequestFromLog, clearWhisperRunFile, type WhisperRequestInfo } from "./whisper/WhisperReplyGenerator";
 import { getWhisperPlayerIds, getWhispersForPlayer, deleteWhisper } from "./whisper/whisperManager";
-import { getDispatchPlayerIds } from "./battleReport/battleReportHistory";
+import { getBattleReportsForPlayer, getDispatchPlayerIds, deleteBattleReport } from "./battleReport/battleReportHistory";
 import { IncomingLetterGenerator } from "./letter/IncomingLetterGenerator";
 import { loadIncomingLetterPrompts } from "./letter/incomingLetterPromptsLoader";
 import { LetterManager } from "./letter/LetterManager";
@@ -4146,7 +4146,9 @@ ipcMain.handle('get-all-whispers-for-player', async (event, playerId: string) =>
     console.log(`IPC: Received get-all-whispers-for-player event for player: ${playerId}`);
     if (!playerId) return [];
     try {
-        return getWhispersForPlayer(playerId);
+        const whispers = getWhispersForPlayer(playerId);
+        const battleReports = getBattleReportsForPlayer(playerId, app.getPath('userData'));
+        return [...whispers, ...battleReports];
     } catch (error) {
         console.error('Error getting whispers for player:', error);
         return [];
@@ -4167,6 +4169,19 @@ ipcMain.handle('delete-whisper', async (event, playerId: string, whisperId: stri
         return { success: result };
     } catch (error) {
         console.error('Error deleting whisper:', error);
+        return { success: false, error: error instanceof Error ? error.message : String(error) };
+    }
+});
+
+ipcMain.handle('delete-battle-report', async (event, playerId: string, reportId: string) => {
+    console.log(`IPC: Received delete-battle-report event for player: ${playerId}, report: ${reportId}`);
+    try {
+        // Battle reports have no in-game artifact, so no whisper artifact-destroy
+        // script is queued (unlike delete-whisper).
+        const deleted = deleteBattleReport(playerId, reportId, app.getPath('userData'));
+        return { success: deleted };
+    } catch (error) {
+        console.error('Error deleting battle report:', error);
         return { success: false, error: error instanceof Error ? error.message : String(error) };
     }
 });

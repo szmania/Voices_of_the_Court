@@ -191,8 +191,12 @@ function letterHistoryCandidateDirs(playerId: string, identity?: CampaignPlayerI
 
 // One file per layout: the campaign copy and the legacy copy of the player's
 // battle-report history. Both are merged record by record.
-function battleReportHistoryCandidates(playerId: string, identity?: CampaignPlayerIdentity): Array<{filePath: string, archiveFilePath: string, isLegacy: boolean}> {
-    const userDataPath = app.getPath('userData');
+export function battleReportHistoryCandidates(
+    playerId: string,
+    identity?: CampaignPlayerIdentity,
+    userDataDir: string = app.getPath('userData')
+): Array<{filePath: string, archiveFilePath: string, isLegacy: boolean}> {
+    const userDataPath = userDataDir;
     const legacy = {
         filePath: legacyBattleReportHistoryPath(playerId),
         archiveFilePath: legacyBattleReportHistoryArchivedPath(playerId),
