@@ -32,7 +32,8 @@ const sectionLabels: { [key: string]: string } = {
     WORLD: 'Distant Lands',
     REALM: 'The Realm',
     COURT: 'Your Court',
-    CIRCLE: 'Inner Circle'
+    CIRCLE: 'Inner Circle',
+    BATTLE: 'Battle Reports'
 };
 
 function formatGameDate(totalDays?: number): string {
@@ -267,8 +268,7 @@ function filterAndRenderWhispers() {
             </div>
             <div class="whisper-card-meta">
                 <span class="whisper-section-label" data-i18n="whispers.section_${rec.section.toLowerCase()}">${sectionLabel}</span>
-                <span>&middot;</span>
-                <span>${rec.cadenceDays}d</span>
+                ${rec.section === 'BATTLE' ? '' : '<span>&middot;</span><span>' + rec.cadenceDays + 'd</span>'}
                 <span>&middot;</span>
                 <span>${charNames}</span>
             </div>
@@ -283,7 +283,11 @@ function filterAndRenderWhispers() {
         const deleteBtn = card.querySelector('.whisper-card-delete') as HTMLButtonElement;
         deleteBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            deleteWhisperById(rec.id, rec.playerId || currentPlayerId);
+            if (rec.section === 'BATTLE') {
+                deleteBattleReportById(rec.id, rec.playerId || currentPlayerId);
+            } else {
+                deleteWhisperById(rec.id, rec.playerId || currentPlayerId);
+            }
         });
 
         whisperList.appendChild(card);
@@ -318,6 +322,32 @@ async function deleteWhisperById(id: string, playerId: string | null) {
         showStatusMessage('Failed to delete whisper', 'error');
     }
 }
+
+async function deleteBattleReportById(id: string, playerId: string | null) {
+    if (!id || !playerId) return;
+
+    const confirmText = window.LocalizationManager
+        ? window.LocalizationManager.getNestedTranslation('whispers.delete_confirm', null, 'Are you sure you want to delete this battle report?')
+        : 'Are you sure you want to delete this battle report?';
+    if (!confirm(confirmText)) return;
+
+    try {
+        const result = await ipcRenderer.invoke('delete-battle-report', playerId, id);
+        if (result.success) {
+            const successText = window.LocalizationManager
+                ? window.LocalizationManager.getNestedTranslation('whispers.delete_success', null, 'Battle report deleted')
+                : 'Battle report deleted';
+            showStatusMessage(successText, 'success');
+            loadWhispers();
+        } else {
+            showStatusMessage('Failed to delete battle report', 'error');
+        }
+    } catch (error) {
+        console.error('Failed to delete battle report:', error);
+        showStatusMessage('Failed to delete battle report', 'error');
+    }
+}
+
 
 window.addEventListener('beforeunload', () => {
     if (refreshInterval) {

@@ -229,3 +229,143 @@ export function getDispatchPlayerIds(userDataDir: string = app.getPath('userData
 
     return result;
 }
+
+/**
+ * Loads all battle report history records for a given player from both the legacy
+ * flat store and all campaign-scoped stores, mapping them to WhisperRecord shape
+ * so they can be displayed alongside whispers in the Whispers/Reports tab.
+ */
+/** Whisper-card-compatible projection of a battle report history record. */
+export interface BattleReportWhisperRecord {
+    id: string;
+    playerId: string;
+    section: 'BATTLE';
+    sectionLabel: string;
+    cadenceDays: number;
+    gameDateTotalDays: number;
+    gameDate: string;
+    realDate: string;
+    text: string;
+    materialCharacters: { id: number, name: string }[];
+}
+
+/** Maps a raw battle report history record to the whisper-card shape. */
+export function mapBattleReportToWhisperRecord(raw: any, playerId: string): BattleReportWhisperRecord | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = raw.id || raw.sourceRecordId;
+    if (!id) return null;
+
+    const gameDateTotalDays = raw.gameDate?.totalDays ?? 0;
+    // displayDate is the canonical "YYYY.M.D" string; gameDate.display mirrors it.
+    const gameDate = raw.displayDate || raw.gameDate?.display || '';
+
+    // Only include characters whose id is a finite number (skip 'unknown').
+    const materialCharacters: { id: number, name: string }[] = [];
+    for (const [charId, charName] of [[raw.winnerId, raw.winnerName], [raw.loserId, raw.loserName]] as const) {
+        const numId = Number(charId);
+        if (charName && Number.isFinite(numId)) {
+            materialCharacters.push({ id: numId, name: charName });
+        }
+    }
+
+    return {
+        id: String(id),
+        playerId: String(playerId),
+        section: 'BATTLE',
+        sectionLabel: 'Battle Reports',
+        cadenceDays: 0,
+        gameDateTotalDays,
+        gameDate,
+        realDate: raw.createdAt || new Date().toISOString(),
+        text: raw.content || '',
+        materialCharacters
+    };
+}
+
+/**
+ * Loads all battle report history records for a given player from both the legacy
+ * flat store and all campaign-scoped stores, mapping them to the whisper-card shape
+ * so they can be displayed alongside whispers in the Whispers/Reports tab.
+ */
+export function getBattleReportsForPlayer(playerId: string, userDataDir: string = app.getPath('userData')): BattleReportWhisperRecord[] {
+    const records: BattleReportWhisperRecord[] = [];
+    const seenIds = new Set<string>();
+    const votcDataDir = path.join(userDataDir, 'votc_data');
+
+    const addRecord = (raw: any) => {
+        const mapped = mapBattleReportToWhisperRecord(raw, playerId);
+        if (!mapped || seenIds.has(mapped.id)) return;
+        seenIds.add(mapped.id);
+        records.push(mapped);
+    };
+
+    // 1. Legacy flat store: votc_data/battle_report_history/player_<playerId>.json
+    const legacyPath = path.join(votcDataDir, 'battle_report_history', `player_${playerId}.json`);
+    if (fs.existsSync(legacyPath)) {
+        try {
+            const parsed = JSON.parse(fs.readFileSync(legacyPath, 'utf-8'));
+            if (Array.isArray(parsed)) parsed.forEach(addRecord);
+        } catch (e) {
+            console.error(`Error reading legacy battle report history for player ${playerId}:`, e);
+        }
+    }
+
+    // 2. Campaign-scoped stores: votc_data/campaigns/<campaignId>/players/<playerId>/battle_report_history.json
+    const campaignsDir = path.join(votcDataDir, 'campaigns');
+    if (fs.existsSync(campaignsDir)) {
+        try {
+            for (const campaign of fs.readdirSync(campaignsDir, { withFileTypes: true })) {
+                if (!campaign.isDirectory()) continue;
+                const playerReportPath = path.join(campaignsDir, campaign.name, 'players', playerId, 'battle_report_history.json');
+                if (!fs.existsSync(playerReportPath)) continue;
+                try {
+                    const parsed = JSON.parse(fs.readFileSync(playerReportPath, 'utf-8'));
+                    if (Array.isArray(parsed)) parsed.forEach(addRecord);
+                } catch (e) {
+                    console.error(`Error reading campaign battle report history at ${playerReportPath}:`, e);
+                }
+            }
+        } catch (e) {
+            console.error('Error scanning campaigns for battle reports:', e);
+        }
+    }
+
+    return records;
+}
+
+/**
+ * Removes a battle report record by id from every store that holds it (legacy flat
+ * file + all campaign-scoped files). Returns true when at least one record was removed.
+ * No whisper artifact-destroy script is queued — battle reports have no in-game artifact.
+ */
+export function deleteBattleReport(playerId: string, reportId: string, userDataDir: string = app.getPath('userData')): boolean {
+    const votcDataDir = path.join(userDataDir, 'votc_data');
+    let deleted = false;
+
+    const removeFromFile = (filePath: string) => {
+        if (!fs.existsSync(filePath)) return;
+        try {
+            const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+            if (!Array.isArray(parsed)) return;
+            const filtered = parsed.filter((r: any) => String(r?.id || r?.sourceRecordId) !== String(reportId));
+            if (filtered.length !== parsed.length) {
+                fs.writeFileSync(filePath, JSON.stringify(filtered, null, '\t'));
+                deleted = true;
+            }
+        } catch (e) {
+            console.error(`Error deleting battle report from ${filePath}:`, e);
+        }
+    };
+
+    removeFromFile(path.join(votcDataDir, 'battle_report_history', `player_${playerId}.json`));
+
+    const campaignsDir = path.join(votcDataDir, 'campaigns');
+    if (fs.existsSync(campaignsDir)) {
+        for (const campaign of fs.readdirSync(campaignsDir, { withFileTypes: true })) {
+            if (!campaign.isDirectory()) continue;
+            removeFromFile(path.join(campaignsDir, campaign.name, 'players', playerId, 'battle_report_history.json'));
+        }
+    }
+
+    return deleted;
+}
