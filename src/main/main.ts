@@ -24,6 +24,8 @@ import { LetterReplyGenerator } from "./letter/LetterReplyGenerator";
 import { WhisperReplyGenerator, detectWhisperRequestFromLog, clearWhisperRunFile, type WhisperRequestInfo } from "./whisper/WhisperReplyGenerator";
 import { getWhisperPlayerIds, getWhispersForPlayer, deleteWhisper } from "./whisper/whisperManager";
 import { getBattleReportsForPlayer, getDispatchPlayerIds, deleteBattleReport } from "./battleReport/battleReportHistory";
+import { getChroniclePlayerIds, getChronicleEntriesForPlayer } from "./chronicle/chronicleLedger.js";
+import type { ChronicleWhisperRecord } from "./chronicle/chronicleLedger.js";
 import { IncomingLetterGenerator } from "./letter/IncomingLetterGenerator";
 import { loadIncomingLetterPrompts } from "./letter/incomingLetterPromptsLoader";
 import { LetterManager } from "./letter/LetterManager";
@@ -4118,7 +4120,7 @@ ipcMain.handle('get-whisper-players', async () => {
         // resolution and sort order below are unchanged.
         const seenPlayerIds = new Set<string>();
         const playerIds: { id: string }[] = [];
-        for (const { id } of [...getWhisperPlayerIds(), ...getDispatchPlayerIds()]) {
+        for (const { id } of [...getWhisperPlayerIds(), ...getDispatchPlayerIds(), ...getChroniclePlayerIds(app.getPath('userData'))]) {
             if (seenPlayerIds.has(id)) continue;
             seenPlayerIds.add(id);
             playerIds.push({ id });
@@ -4148,7 +4150,15 @@ ipcMain.handle('get-all-whispers-for-player', async (event, playerId: string) =>
     try {
         const whispers = getWhispersForPlayer(playerId);
         const battleReports = getBattleReportsForPlayer(playerId, app.getPath('userData'));
-        return [...whispers, ...battleReports];
+        // Chronicle entries are read fail-soft: a chronicle read failure must never
+        // suppress the whisper/battle cards in the ledger (VOTC-227).
+        let chronicleRecords: ChronicleWhisperRecord[] = [];
+        try {
+            chronicleRecords = getChronicleEntriesForPlayer(playerId, app.getPath('userData'));
+        } catch (error) {
+            console.error('Error getting chronicle entries for player:', error);
+        }
+        return [...whispers, ...battleReports, ...chronicleRecords];
     } catch (error) {
         console.error('Error getting whispers for player:', error);
         return [];
