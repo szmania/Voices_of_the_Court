@@ -44,6 +44,14 @@ export function getChroniclePlayerIds(userDataDir: string = app.getPath('userDat
     try {
         for (const campaign of fs.readdirSync(campaignsDir, { withFileTypes: true })) {
             if (!campaign.isDirectory()) continue;
+            // A malformed campaign dir name is not a campaign store; skip it so
+            // a stray directory never pollutes the player dropdown.
+            try {
+                parseCampaignId(campaign.name);
+            } catch (e) {
+                console.warn(`Skipping non-campaign directory "${campaign.name}" in chronicle player scan: ${e instanceof Error ? e.message : e}`);
+                continue;
+            }
             const playersDir = path.join(campaignsDir, campaign.name, 'players');
             if (!fs.existsSync(playersDir)) continue;
             for (const player of fs.readdirSync(playersDir, { withFileTypes: true })) {
