@@ -28,7 +28,7 @@
     "help_tooltip": "Abrir a janela de ajuda e documentação",
     "memories": "Memórias",
     "memories_tooltip": "Visualizar memórias e gerenciar compactação",
-    "whispers": "Sussurros/Relatórios",
+     "whispers": "Crônica da corte/Relatórios/Sussurros",
     "whispers_tooltip": "Ver e gerenciar as seções geradas do Registro de Sussurros",
     "quick_model": "Modelo rápido",
     "memory_constellation": "Memory Constellation",
@@ -1548,7 +1548,7 @@
     }
   },
   "whispers": {
-    "header": "Sussurros/Relatórios",
+    "header": "Crônica da corte/Relatórios/Sussurros",
     "player_id": "ID do jogador:",
     "select_character": "Selecionar personagem:",
     "all_characters": "Todos os personagens",

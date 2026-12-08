@@ -20,7 +20,7 @@
     "memory_constellation_tooltip": "Charaktererinnerungen in 3D visualisieren",
     "memory_constellation.empty_title": "Keine Erinnerungen gefunden",
     "memory_constellation.empty_subtitle": "Erinnerungen erscheinen hier, wenn dein Charakter Ereignisse im Spiel erlebt.",
-    "whispers": "Flüstern/Berichte",
+     "whispers": "Hofchronik/Berichte/Flüstern",
     "whispers_tooltip": "Erzeugte Flüstern-Register-Berichte anzeigen und verwalten",
     "quick_model": "Schnellmodell",
     "close": "Close",
@@ -1565,7 +1565,7 @@
     }
   },
   "whispers": {
-    "header": "Flüstern/Berichte",
+    "header": "Hofchronik/Berichte/Flüstern",
     "player_id": "Spieler-ID:",
     "select_character": "Charakter auswählen:",
     "all_characters": "Alle Charaktere",

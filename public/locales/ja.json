@@ -32,7 +32,7 @@
     "settings_tooltip": "アプリケーションとAI生成の設定を調整します",
     "summarization_tooltip": "会話の要約設定を管理します",
     "system_tooltip": "システム設定、更新、データを管理します",
-    "whispers": "ささやき/報告",
+     "whispers": "宮廷年代記/報告/ささやき",
     "whispers_tooltip": "生成されたささやき帳のセクションを表示・管理",
     "quick_model": "クイックモデル",
     "memory_constellation_empty_title": "No Memories Found",
@@ -1581,7 +1581,7 @@
     }
   },
   "whispers": {
-    "header": "ささやき/報告",
+    "header": "宮廷年代記/報告/ささやき",
     "player_id": "プレイヤーID:",
     "select_character": "キャラクターを選択:",
     "all_characters": "全キャラクター",

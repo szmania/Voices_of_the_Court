@@ -32,7 +32,7 @@
     "help_tooltip": "Открыть окно помощи и документации",
     "memories": "Воспоминания",
     "memories_tooltip": "Визуализация воспоминаний и управление компактизацией",
-    "whispers": "Шёпот/Отчёты",
+    "whispers": "Придворная хроника/Отчёты/Шёпот",
     "whispers_tooltip": "Просмотр и управление созданными разделами Книги Шёпота",
     "quick_model": "Быстрая модель",
     "memory_constellation_empty_title": "No Memories Found",
@@ -1564,7 +1564,7 @@
     }
   },
   "whispers": {
-    "header": "Шёпот/Отчёты",
+    "header": "Придворная хроника/Отчёты/Шёпот",
     "player_id": "ID игрока:",
     "select_character": "Выбрать персонажа:",
     "all_characters": "Все персонажи",

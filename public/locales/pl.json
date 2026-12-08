@@ -20,7 +20,7 @@
     "memory_constellation_tooltip": "Visualize character memories in 3D",
     "memory_constellation.empty_title": "Nie znaleziono wspomnień",
     "memory_constellation.empty_subtitle": "Wspomnienia pojawią się tutaj, gdy twoja postać będzie doświadczać wydarzeń w grze.",
-    "whispers": "Whispers/Reports",
+     "whispers": "Chronicles/Reports/Whispers",
     "whispers_tooltip": "View and manage generated Whisper Ledger reports",
     "quick_model": "Quick Model",
     "close": "Close",
@@ -1564,7 +1564,7 @@
     }
   },
   "whispers": {
-    "header": "Whispers/Reports",
+    "header": "Chronicles/Reports/Whispers",
     "player_id": "Player ID:",
     "select_character": "Select Character:",
     "all_characters": "All Characters",

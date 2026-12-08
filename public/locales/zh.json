@@ -22,7 +22,7 @@
     "website_tooltip": "访问我们的网站",
     "memory_constellation": "记忆星座",
     "memory_constellation_tooltip": "以3D方式可视化角色记忆",
-    "whispers": "密语/报告",
+     "whispers": "编年史/报告/密语",
     "whispers_tooltip": "查看和管理生成的密语录章节",
     "quick_model": "快速模型",
     "actions_tooltip": "Enable and configure in-game actions",
@@ -1564,7 +1564,7 @@
     }
   },
   "whispers": {
-    "header": "密语/报告",
+    "header": "编年史/报告/密语",
     "player_id": "玩家 ID：",
     "select_character": "选择角色：",
     "all_characters": "所有角色",

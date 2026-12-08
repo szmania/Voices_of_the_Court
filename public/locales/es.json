@@ -18,7 +18,7 @@
     "website_tooltip": "Visita nuestra página web",
     "memory_constellation": "Constelación de Recuerdos",
     "memory_constellation_tooltip": "Visualizar recuerdos de personajes en 3D",
-    "whispers": "Susurros/Informes",
+     "whispers": "Crónica de la corte/Informes/Susurros",
     "whispers_tooltip": "Ver y gestionar las secciones generadas del Registro de Susurros",
     "quick_model": "Modelo rápido",
     "summarization_tooltip": "Manage conversation summarization settings",
@@ -1564,7 +1564,7 @@
     }
   },
   "whispers": {
-    "header": "Susurros/Informes",
+    "header": "Crónica de la corte/Informes/Susurros",
     "player_id": "ID del jugador:",
     "select_character": "Seleccionar personaje:",
     "all_characters": "Todos los personajes",

@@ -28,7 +28,7 @@
     "help_tooltip": "Open the help and documentation window",
     "memories": "Memories",
     "memories_tooltip": "Visualize memories and manage compaction",
-    "whispers": "Murmures/Rapports",
+     "whispers": "Chronique de la cour/Rapports/Murmures",
     "whispers_tooltip": "Consulter et gérer les sections générées du Registre des Murmures",
     "quick_model": "Modèle rapide",
     "memory_constellation": "Constellation de Souvenirs",
@@ -1575,7 +1575,7 @@
     }
   },
   "whispers": {
-    "header": "Murmures/Rapports",
+    "header": "Chronique de la cour/Rapports/Murmures",
     "player_id": "ID du joueur :",
     "select_character": "Sélectionner un personnage :",
     "all_characters": "Tous les personnages",
