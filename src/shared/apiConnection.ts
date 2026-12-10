@@ -1,5 +1,8 @@
 import { Message, MessageChunk } from "../main/ts/conversation_interfaces";
 import OpenAI from "openai";
+import path from 'path';
+import fs from 'fs';
+import { app } from 'electron';
 import { CHATGPT_PROVIDER, getChatGPTAdapter, sanitizeSubscriptionConnection } from './chatgptSubscription';
 const contextLimits = require("../../public/contextLimits.json");
 
@@ -1003,7 +1006,8 @@ export class ApiConnection{
         if (this.type === CHATGPT_PROVIDER) throw new Error('ChatGPT subscriptions do not support embeddings. Select a separate embedding provider.');
         // This method acts as a proxy to the EmbeddingProvider, using the connection's own config.
         // This is necessary because other parts of the app use ApiConnection for all remote calls.
-        if (!this.config || !this.config.type || !this.config.model || !this.config.baseUrl) {
+        // The 'local' provider runs offline from votc_data/models and has no baseUrl.
+        if (!this.config || !this.config.type || !this.config.model || (!this.config.baseUrl && this.config.type !== 'local')) {
             throw new Error("ApiConnection is not configured for embedding.");
         }
         const provider = new EmbeddingProvider(
@@ -1021,7 +1025,7 @@ export class ApiConnection{
 // --- Embedding Provider ---
 
 /** Supported embedding provider types */
-export type EmbeddingProviderType = 'openai' | 'ollama' | 'onnx' | 'custom' | 'openrouter' | 'deepseek' | 'grok' | 'nvidia' | 'glm' | 'player2' | 'anthropic';
+export type EmbeddingProviderType = 'openai' | 'ollama' | 'onnx' | 'local' | 'custom' | 'openrouter' | 'deepseek' | 'grok' | 'nvidia' | 'glm' | 'player2' | 'anthropic';
 
 /** Result of an embedding generation request */
 export interface EmbeddingResult {
@@ -1053,6 +1057,8 @@ export class EmbeddingProvider {
     private apiKey: string;
     private expectedDimension?: number;
     private embeddingInputType?: string;
+    /** Cached transformers.js feature-extraction pipeline for the 'local' provider. */
+    private localPipeline: any = null;
 
     constructor(provider: EmbeddingProviderType, model: string, baseUrl: string, apiKey: string, expectedDimension?: number, embeddingInputType?: string) {
         this.provider = provider;
@@ -1077,6 +1083,8 @@ export class EmbeddingProvider {
                 return this.embedWithRetry(() => this.generateOllamaEmbedding(text));
             case 'onnx':
                 return this.generateOnnxEmbedding(text);
+            case 'local':
+                return this.embedWithRetry(() => this.generateLocalEmbedding(text));
             // All OpenAI-compatible providers (openai, custom, openrouter, deepseek,
             // grok, nvidia, glm, player2, anthropic) use the standard /embeddings endpoint.
             case 'openai':
@@ -1248,6 +1256,72 @@ export class EmbeddingProvider {
      * Generate embedding using ONNX runtime (offline).
      * This is a placeholder — actual ONNX integration requires onnxruntime-node.
      */
+    /**
+     * Generate embedding using the local all-MiniLM-L6-v2 model (offline).
+     * Runs through @huggingface/transformers (transformers.js) with ONNX weights
+     * stored under votc_data/models/all-MiniLM-L6-v2. The pipeline is created
+     * once and cached for the process lifetime; mean pooling over the token
+     * embeddings plus L2 normalization yields a deterministic 384-dim vector.
+     */
+    private async generateLocalEmbedding(text: string): Promise<EmbeddingResult> {
+        const pipeline = await this.getLocalPipeline();
+        let output: any;
+        try {
+            output = await pipeline(text, { pooling: 'mean', normalize: true });
+        } catch (error: any) {
+            // Inference-time failures (e.g. malformed weights) get the same
+            // actionable treatment as load-time failures in getLocalPipeline().
+            this.localPipeline = null;
+            const modelId = this.model || 'all-MiniLM-L6-v2';
+            const modelPath = path.join(app.getPath('userData'), 'votc_data', 'models', modelId);
+            throw new Error(
+                `Failed to run local embedding model '${modelId}' from ${modelPath}: ` +
+                `${error?.message || String(error)}. The model files may be corrupt or incomplete; ` +
+                're-download the model from the Memories tab.'
+            );
+        }
+        const dims = output.dims as number[];
+        const data = output.data as Float32Array;
+        const vector = new Float32Array(dims[dims.length - 1]);
+        vector.set(data.subarray(0, vector.length));
+        return {
+            vector,
+            dimensions: vector.length,
+            provider: 'local',
+            model: this.model || 'all-MiniLM-L6-v2'
+        };
+    }
+
+    /**
+     * Lazily create (and cache) the local feature-extraction pipeline.
+     * Throws an actionable error when the model files are missing so callers
+     * can surface a clear remedy instead of crashing on a malformed load.
+     */
+    private async getLocalPipeline(): Promise<any> {
+        if (this.localPipeline) return this.localPipeline;
+        const modelId = this.model || 'all-MiniLM-L6-v2';
+        const modelPath = path.join(app.getPath('userData'), 'votc_data', 'models', modelId);
+        if (!fs.existsSync(modelPath)) {
+            throw new Error(
+                `Local embedding model '${modelId}' is not downloaded yet. ` +
+                `Expected model files at: ${modelPath}. ` +
+                'Open the Memories tab to trigger the model download, then try again.'
+            );
+        }
+        try {
+            const { pipeline } = require('@huggingface/transformers');
+            this.localPipeline = await pipeline('feature-extraction', modelPath, { local_files_only: true });
+        } catch (error: any) {
+            this.localPipeline = null;
+            throw new Error(
+                `Failed to load local embedding model '${modelId}' from ${modelPath}: ` +
+                `${error?.message || String(error)}. The model files may be corrupt or incomplete; ` +
+                're-download the model from the Memories tab.'
+            );
+        }
+        return this.localPipeline;
+    }
+
     private async generateOnnxEmbedding(text: string): Promise<EmbeddingResult> {
         // ONNX runtime requires the optional onnxruntime-node dependency.
         // This is a stub that throws a descriptive error if the dependency is missing.
