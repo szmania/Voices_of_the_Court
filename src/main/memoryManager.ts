@@ -571,6 +571,8 @@ export class MemoryManager {
     private normalizeVector(vector: Float32Array | number[]): Float32Array {
         const arr = vector instanceof Float32Array ? vector : new Float32Array(vector);
         if (arr.length === this.embeddingDimension) return arr;
+        // TC-033: never silently degrade the search space - warn on any mismatch.
+        console.warn('MemoryManager: vector dimension mismatch: expected ' + this.embeddingDimension + ', got ' + arr.length + ' (padding/truncating).');
         const out = new Float32Array(this.embeddingDimension);
         out.set(arr.subarray(0, this.embeddingDimension));
         return out;
