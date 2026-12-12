@@ -143,11 +143,10 @@ export class ClipboardListener extends EventEmitter{
                     this.dispatchChronicle(`VOTC:${command}`, payloads);
                 break;
                 case "LETTER":
-
+                    this.emit('VOTC:LETTER');
+                    break;
                 case "BATTLE_REPORT":
                     this.emit('VOTC:BATTLE_REPORT');
-                    break;
-                    this.emit('VOTC:LETTER');
                     break;
                 case "WHISPER":
                     // Whisper Ledger (VOTC-195, protocol v2): the mod's token
