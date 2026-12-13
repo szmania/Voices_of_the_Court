@@ -3,32 +3,34 @@ import { RunFileManager } from '../RunFileManager.js';
 
 /**
  * Utilities for composing and writing CK3 effects with proper source/target scoping.
- * Positions are 0-based to match the provided example and CK3 ordered_in_global_list usage.
+ * Uses direct character:<id> scoping instead of ordered_in_global_list positions,
+ * which avoids out-of-range errors when the character list changes between
+ * conversation start and action execution (VOTC-229 fix).
  */
 export class ActionEffectWriter {
   /**
-   * Compose CK3 prelude code to scope source/target characters from the ordered list.
-   * Uses:
+   * Compose CK3 prelude code to scope source/target characters using direct
+   * character:<id> scoping (VOTC-229 fix). This is more reliable than
+   * ordered_in_global_list positions which can become stale.
+   *
+   * Sets:
    *  - global_var:votcce_action_source
    *  - global_var:votcce_action_target
    */
-  static composeScopePrelude(sourceIndex: number | null | undefined, targetIndex?: number | null, isPlayerTarget?: boolean): string {
+  static composeScopePrelude(sourceCharacterId: number | null | undefined, targetCharacterId?: number | null, isPlayerTarget?: boolean): string {
     let prelude = "";
 
-    if (sourceIndex !== null && sourceIndex !== undefined) {
+    if (sourceCharacterId !== null && sourceCharacterId !== undefined) {
       prelude += `
-ordered_in_global_list = {
-    variable = mcc_characters_list_v2
-    position = ${sourceIndex}
+character:${sourceCharacterId} = {
     set_global_variable = {
         name = votcce_action_source
         value = this
     }
-}
-`;
+}`;
     }
 
-    if (targetIndex !== null && targetIndex !== undefined) {
+    if (targetCharacterId !== null && targetCharacterId !== undefined) {
       if (isPlayerTarget) {
         // Use 'root' scope for player target
         prelude += `
@@ -37,20 +39,16 @@ root = {
         name = votcce_action_target
         value = root
     }
-}
-`;
+}`;
       } else {
-        // Regular target scoping
+        // Regular target scoping via direct character:<id>
         prelude += `
-ordered_in_global_list = {
-    variable = mcc_characters_list_v2
-    position = ${targetIndex}
+character:${targetCharacterId} = {
     set_global_variable = {
         name = votcce_action_target
         value = this
     }
-}
-`;
+}`;
       }
     }
 
@@ -67,11 +65,8 @@ ordered_in_global_list = {
     targetCharacterId: number | null | undefined,
     effectBody: string
   ): string {
-    const sourceIndex = sourceCharacterId != null ? this.getCharacterIndex(gameData, sourceCharacterId) : null;
-    const targetIndex = targetCharacterId != null ? this.getCharacterIndex(gameData, targetCharacterId) : null;
-    const isPlayerTarget = targetCharacterId != null && targetCharacterId === gameData.playerID;
-
-    const prelude = this.composeScopePrelude(sourceIndex, targetIndex, isPlayerTarget);
+    const isPlayerTarget = targetCharacterId !== null && targetCharacterId !== undefined && targetCharacterId === gameData.playerID;
+    const prelude = this.composeScopePrelude(sourceCharacterId, targetCharacterId, isPlayerTarget);
     return `${prelude}\n${effectBody}\n`;
   }
 
@@ -86,8 +81,7 @@ ordered_in_global_list = {
     effectBody: string
   ): void {
     const effect = this.composeFullEffect(gameData, sourceCharacterId, targetCharacterId, effectBody);
-    runFileManager.write(
-      `${effect}`);
+    runFileManager.write(effect);
   }
 
   /**
@@ -195,21 +189,5 @@ root = {
     effectBody: string
   ): void {
     runFileManager.append(this.composeFullLetterEffect(sourceId, targetId, playerId, letterName, effectBody));
-  }
-
-  /**
-   * Compute 0-based position for character id in the ordered list.
-   * Uses getCharacterIds() character id list matches the positions in ck3.
-   */
-  static getCharacterIndex(gameData: GameData, characterId: number): number {
-    console.log(`[ActionEffectWriter] Getting index for characterId: ${characterId}`);
-    const ids = Array.from(gameData.characters.keys());
-    console.log(`[ActionEffectWriter] Character ID list from gameData (map order): [${ids.join(', ')}]`);
-    const idx = ids.indexOf(characterId);
-    console.log(`[ActionEffectWriter] Found index: ${idx}`);
-    if (idx === -1) {
-      throw new Error(`Character id ${characterId} not found in GameData.characters`);
-    }
-    return idx;
   }
 }

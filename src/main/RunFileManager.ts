@@ -71,7 +71,7 @@ export class RunFileManager {
             return;
         }
         try {
-            fs.writeFileSync(this.path, "", 'utf-8');
+            this.writeUtf8Bom('debug_log = "[Localize(\'talk_event.9999.desc\')]"');
             console.log("RunFileManager: Run file cleared.");
         } catch (error) {
             console.error(`RunFileManager: Failed to clear file ${this.path}:`, error);
