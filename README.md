@@ -368,6 +368,28 @@ Apple charges $99/year for a Developer ID used to sign and notarize apps. As a f
    - Reconfigure API settings and model parameters
    - Check if configuration files are correctly saved
 
+#### 7. **Letter Sending Issues**
+   - **Problem**: Player letters are not being sent or replies are not generated
+   - **Root Cause**: A fall-through bug in `src/main/ClipboardListener.ts` caused VOTC:LETTER clipboard tokens to be misrouted as VOTC:BATTLE_REPORT events. This prevented the main.ts VOTC:LETTER handler from ever running.
+   - **Fix**: The LETTER case now properly emits `VOTC:LETTER` and breaks before the BATTLE_REPORT case. The fix was a 4-line edit to restore the proper case body structure.
+   - **Verification**: Check that `case "LETTER":` in ClipboardListener.ts has its own `break;` statement before `case "BATTLE_REPORT":`
+   - **Related Files**: `src/main/ClipboardListener.ts`, `src/main/letter/LetterReplyGenerator.ts`, `src/main/letter/IncomingLetterGenerator.ts`
+
+#### 8. **NPC Letter Issues**
+   - **Problem**: NPC-initiated letters (npcltr) not appearing or not being delivered
+   - **Check**: Ensure the `votc_ce_npcltr.txt` run file is being written to the CK3 user folder's `run/` directory
+   - **Check**: Verify the letter thread count (max 9 letters per character)
+   - **Check**: Confirm the letter delivery date has passed in-game
+
+#### 9. **Letter Action Issues**
+   - **Problem**: Letter actions not triggering or executing incorrectly
+   - **Check**: Verify `manualLetterActionApproval` setting in config
+   - **Check**: Ensure actions are approved in the Letters tab before execution
+   - **Check**: Confirm the letter has reached its recipient (stage 1 of journey completed)
+   - Use the "Restore Default Prompt" button in the configuration interface
+   - Reconfigure API settings and model parameters
+   - Check if configuration files are correctly saved
+
 ## 🤝 Contribution
 
 Contributions to the project are welcome via:
