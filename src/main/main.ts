@@ -1512,6 +1512,20 @@ app.on('ready',  async () => {
                 provider: providerConfig.provider
             };
         }
+        // VOTC-225 Bug 1: for the local provider, auto-trigger the model download
+        // before testing (single-flight via ensureModelAvailable; progress flows to
+        // renderers through the existing 'model-download-progress' broadcasts).
+        if (providerConfig.provider === 'local') {
+            const model = providerConfig.model || 'all-MiniLM-L6-v2';
+            const ok = await ensureModelAvailable(votcDataPath, model);
+            if (!ok) {
+                return {
+                    success: false,
+                    message: getModelStatus(votcDataPath, model).error || 'Local embedding model download failed.',
+                    provider: providerConfig.provider
+                };
+            }
+        }
         try {
             const provider = new EmbeddingProvider(
                 providerConfig.provider as any,
@@ -1915,6 +1929,10 @@ app.on('ready',  async () => {
     //logging
     var util = require('util');
 
+    // VOTC-225 Bug 2: createWriteStream cannot create parent directories, so on a
+    // fresh profile votc_data/logs does not exist yet and the stream open throws
+    // ENOENT. Create it before opening debug.log.
+    fs.mkdirSync(path.join(votcDataPath, 'logs'), { recursive: true });
     var log_file = fs.createWriteStream(path.join(votcDataPath, 'logs', 'debug.log'), {flags : 'w'});
 
     const originalConsole = {
