@@ -28,7 +28,7 @@
     "help_tooltip": "Open the help and documentation window",
     "memories": "Memories",
     "memories_tooltip": "Visualize memories and manage compaction",
-    "whispers": "Murmures/Rapports",
+     "whispers": "Chronique de la cour/Rapports/Murmures",
     "whispers_tooltip": "Consulter et gérer les sections générées du Registre des Murmures",
     "quick_model": "Modèle rapide",
     "memory_constellation": "Constellation de Souvenirs",
@@ -519,9 +519,6 @@
     "roaming_data": "Dossier de données d'itinérance",
     "roaming_data_desc": "Ce dossier contient votre configuration personnelle, vos scripts et vos résumés.",
     "open_roaming_data": "Ouvrir le dossier de données d'itinérance",
-    "chronicle": "Chronique de la cour",
-    "show_chronicle_button": "Afficher la fenêtre de chronique",
-    "show_chronicle_tooltip": "Ouvrir la fenêtre de la chronique de la cour",
     "roleplay_instruction": "[System instruction: Vous êtes {characterName}. Écrivez une réponse à {playerName}. Écrivez une réponse uniquement pour votre personnage. N'écrivez pas de réponses pour d'autres personnages. Utilisez markdown pour les actions, comme *ceci*.]",
     "roleplay_instruction_ai_to_ai": "[System instruction: Vous êtes {sourceCharacterName}. Écrivez une réponse à {targetCharacterName}. Écrivez une réponse uniquement pour votre personnage. N'écrivez pas de réponses pour d'autres personnages. Utilisez markdown pour les actions, comme *ceci*.]",
     "roleplay_instruction_ai_to_ai_initiate": "[System instruction: You are {sourceCharacterName}. Now, write a message to {targetCharacterName}. Write a message for your character only. Do not write as any other character. Use markdown for actions, like *this*.]",
@@ -1586,7 +1583,7 @@
     }
   },
   "whispers": {
-    "header": "Murmures/Rapports",
+    "header": "Chronique de la cour/Rapports/Murmures",
     "player_id": "ID du joueur :",
     "select_character": "Sélectionner un personnage :",
     "all_characters": "Tous les personnages",
@@ -1611,6 +1608,8 @@
     "section_court": "Murmure : Votre cour",
     "section_circle": "Murmure : Cercle intérieur",
     "section_battle": "Rapports de bataille",
+    "filter_type_chronicle": "Chronique de la cour",
+    "section_chronicle": "Chronique de la cour",
     "search_placeholder": "Rechercher des murmures...",
     "tooltip_search": "Rechercher des murmures par section, personnages ou contenu."
   },

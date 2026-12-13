@@ -32,7 +32,7 @@
     "help_tooltip": "Открыть окно помощи и документации",
     "memories": "Воспоминания",
     "memories_tooltip": "Визуализация воспоминаний и управление компактизацией",
-    "whispers": "Шёпот/Отчёты",
+    "whispers": "Придворная хроника/Отчёты/Шёпот",
     "whispers_tooltip": "Просмотр и управление созданными разделами Книги Шёпота",
     "quick_model": "Быстрая модель",
     "memory_constellation_empty_title": "No Memories Found",
@@ -589,9 +589,6 @@
     "roaming_data": "Папка перемещаемых данных",
     "roaming_data_desc": "Эта папка содержит вашу личную конфигурацию, скрипты и сводки.",
     "open_roaming_data": "Открыть папку перемещаемых данных",
-    "chronicle": "Придворная хроника",
-    "show_chronicle_button": "Показать окно хроники",
-    "show_chronicle_tooltip": "Открыть окно придворной хроники",
     "roleplay_instruction": "[System instruction: Вы {characterName}. Напишите ответ {playerName}. Напишите ответ только для своего персонажа. Не пишите ответы за других персонажей. Используйте markdown для действий, например *так*.]",
     "roleplay_instruction_ai_to_ai": "[System instruction: Вы {sourceCharacterName}. Напишите ответ {targetCharacterName}. Напишите ответ только для своего персонажа. Не пишите ответы за других персонажей. Используйте markdown для действий, например *так*.]",
     "roleplay_instruction_ai_to_ai_initiate": "[System instruction: You are {sourceCharacterName}. Now, write a message to {targetCharacterName}. Write a message for your character only. Do not write as any other character. Use markdown for actions, like *this*.]",
@@ -1575,7 +1572,7 @@
     }
   },
   "whispers": {
-    "header": "Шёпот/Отчёты",
+    "header": "Придворная хроника/Отчёты/Шёпот",
     "player_id": "ID игрока:",
     "select_character": "Выбрать персонажа:",
     "all_characters": "Все персонажи",
@@ -1600,6 +1597,8 @@
     "section_court": "Шёпот: Ваш двор",
     "section_circle": "Шёпот: Внутренний круг",
     "section_battle": "Отчёты о сражениях",
+    "filter_type_chronicle": "Придворная хроника",
+    "section_chronicle": "Придворная хроника",
     "search_placeholder": "Поиск шёпота...",
     "tooltip_search": "Поиск шёпота по разделу, персонажам или содержимому."
   },

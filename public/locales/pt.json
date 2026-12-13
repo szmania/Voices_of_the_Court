@@ -28,7 +28,7 @@
     "help_tooltip": "Abrir a janela de ajuda e documentação",
     "memories": "Memórias",
     "memories_tooltip": "Visualizar memórias e gerenciar compactação",
-    "whispers": "Sussurros/Relatórios",
+     "whispers": "Crônica da corte/Relatórios/Sussurros",
     "whispers_tooltip": "Ver e gerenciar as seções geradas do Registro de Sussurros",
     "quick_model": "Modelo rápido",
     "memory_constellation": "Memory Constellation",
@@ -570,9 +570,6 @@
     "roaming_data": "Pasta de dados roaming",
     "roaming_data_desc": "Esta pasta contém suas configurações pessoais, scripts e resumos.",
     "open_roaming_data": "Abrir pasta de dados roaming",
-    "chronicle": "Crônica da corte",
-    "show_chronicle_button": "Mostrar janela de crônica",
-    "show_chronicle_tooltip": "Abrir a janela da crônica da corte",
     "roleplay_instruction": "[Instrução do sistema: Você é {characterName}. Escreva uma resposta para {playerName}. Escreva uma resposta apenas para o seu personagem. Não escreva respostas para nenhum outro personagem. Use markdown para ações, como *isto*.]",
     "roleplay_instruction_ai_to_ai": "[Instrução do sistema: Você é {sourceCharacterName}. Escreva uma resposta para {targetCharacterName}. Escreva uma resposta apenas para o seu personagem. Não escreva respostas para nenhum outro personagem. Use markdown para ações, como *isto*.]",
     "roleplay_instruction_ai_to_ai_initiate": "[Instrução do sistema: Você é {sourceCharacterName}. Agora, escreva uma mensagem para {targetCharacterName}. Escreva uma mensagem apenas para o seu personagem. Não escreva como nenhum outro personagem. Use markdown para ações, como *isto*.]",
@@ -1559,7 +1556,7 @@
     }
   },
   "whispers": {
-    "header": "Sussurros/Relatórios",
+    "header": "Crônica da corte/Relatórios/Sussurros",
     "player_id": "ID do jogador:",
     "select_character": "Selecionar personagem:",
     "all_characters": "Todos os personagens",
@@ -1584,6 +1581,8 @@
     "section_court": "Sussurro: Sua Corte",
     "section_circle": "Sussurro: Círculo Íntimo",
     "section_battle": "Relatórios de Batalha",
+    "filter_type_chronicle": "Crônica da corte",
+    "section_chronicle": "Crônica da corte",
     "search_placeholder": "Pesquisar sussurros...",
     "tooltip_search": "Pesquisar sussurros por seção, personagens ou conteúdo."
   },

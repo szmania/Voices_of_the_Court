@@ -33,7 +33,8 @@ const sectionLabels: { [key: string]: string } = {
     REALM: 'The Realm',
     COURT: 'Your Court',
     CIRCLE: 'Inner Circle',
-    BATTLE: 'Battle Reports'
+    BATTLE: 'Battle Reports',
+    CHRONICLE: 'Court Chronicle'
 };
 
 function formatGameDate(totalDays?: number): string {
@@ -258,17 +259,21 @@ function filterAndRenderWhispers() {
         const gameDate = formatGameDate(rec.gameDateTotalDays);
         const realDate = formatRealDate(rec.realDate);
 
+        // CHRONICLE records have no delete IPC; omit the delete button (VOTC-227).
+        const deleteButtonHtml = rec.section === 'CHRONICLE'
+            ? ''
+            : '<button type="button" class="whisper-card-delete" data-i18n-title="whispers.delete" title="Delete">&#128465;</button>';
         card.innerHTML = `
             <div class="whisper-card-header">
                 <div class="whisper-card-title">
                     <span class="whisper-section-badge" data-i18n="whispers.section_${rec.section.toLowerCase()}">${sectionLabel}</span>
                     <span class="whisper-card-dates">${gameDate} &middot; ${realDate}</span>
                 </div>
-                <button type="button" class="whisper-card-delete" data-i18n-title="whispers.delete" title="Delete">&#128465;</button>
+                ${deleteButtonHtml}
             </div>
             <div class="whisper-card-meta">
                 <span class="whisper-section-label" data-i18n="whispers.section_${rec.section.toLowerCase()}">${sectionLabel}</span>
-                ${rec.section === 'BATTLE' ? '' : '<span>&middot;</span><span>' + rec.cadenceDays + 'd</span>'}
+                ${rec.section === 'BATTLE' || rec.section === 'CHRONICLE' ? '' : '<span>&middot;</span><span>' + rec.cadenceDays + 'd</span>'}
                 <span>&middot;</span>
                 <span>${charNames}</span>
             </div>
@@ -280,8 +285,9 @@ function filterAndRenderWhispers() {
         const textEl = card.querySelector('.whisper-card-text') as HTMLElement;
         textEl.textContent = rec.text || '';
 
-        const deleteBtn = card.querySelector('.whisper-card-delete') as HTMLButtonElement;
-        deleteBtn.addEventListener('click', (e) => {
+        // CHRONICLE cards render no delete button, so the query may return null.
+        const deleteBtn = card.querySelector('.whisper-card-delete') as HTMLButtonElement | null;
+        deleteBtn?.addEventListener('click', (e) => {
             e.stopPropagation();
             if (rec.section === 'BATTLE') {
                 deleteBattleReportById(rec.id, rec.playerId || currentPlayerId);

@@ -28,7 +28,7 @@
     "help_tooltip": "Open the help and documentation window",
     "memories": "Memories",
     "memories_tooltip": "Visualize memories and manage compaction",
-    "whispers": "Whispers/Reports",
+     "whispers": "Chronicles/Reports/Whispers",
     "whispers_tooltip": "View and manage generated Whisper Ledger reports",
     "quick_model": "Quick Model",
     "memory_constellation": "Memory Constellation",
@@ -519,9 +519,6 @@
     "roaming_data": "Roaming Data Folder",
     "roaming_data_desc": "This folder contains your personal configuration, scripts, and summaries.",
     "open_roaming_data": "Open Roaming Data Folder",
-    "chronicle": "Court Chronicle",
-    "show_chronicle_button": "Show Court Chronicle Window",
-    "show_chronicle_tooltip": "Open the Court Chronicle window",
     "roleplay_instruction": "[System instruction: You are {characterName}. Write a reply to {playerName}. Write a reply for your character only. Do not write as any other character. Use markdown for actions, like *this*.]",
     "roleplay_instruction_ai_to_ai": "[System instruction: You are {sourceCharacterName}. Write a reply to {targetCharacterName}. Write a reply for your character only. Do not write as any other character. Use markdown for actions, like *this*.]",
     "roleplay_instruction_ai_to_ai_initiate": "[System instruction: You are {sourceCharacterName}. Now, write a message to {targetCharacterName}. Write a message for your character only. Do not write as any other character. Use markdown for actions, like *this*.]",
@@ -1584,7 +1581,7 @@
     }
   },
   "whispers": {
-    "header": "Whispers/Reports",
+    "header": "Chronicles/Reports/Whispers",
     "player_id": "Player ID:",
     "select_character": "Select Character:",
     "all_characters": "All Characters",
@@ -1609,6 +1606,8 @@
     "section_court": "Whisper: Your Court",
     "section_circle": "Whisper: Inner Circle",
     "section_battle": "Battle Reports",
+    "filter_type_chronicle": "Court Chronicle",
+    "section_chronicle": "Court Chronicle",
     "search_placeholder": "Search whispers...",
     "tooltip_search": "Search whispers by section, character, or content."
   },

@@ -32,7 +32,7 @@
     "settings_tooltip": "アプリケーションとAI生成の設定を調整します",
     "summarization_tooltip": "会話の要約設定を管理します",
     "system_tooltip": "システム設定、更新、データを管理します",
-    "whispers": "ささやき/報告",
+     "whispers": "宮廷年代記/報告/ささやき",
     "whispers_tooltip": "生成されたささやき帳のセクションを表示・管理",
     "quick_model": "クイックモデル",
     "memory_constellation_empty_title": "No Memories Found",
@@ -589,9 +589,6 @@
     "roaming_data": "ローミングデータフォルダ",
     "roaming_data_desc": "このフォルダには、個人設定、スクリプト、要約が含まれています。",
     "open_roaming_data": "ローミングデータフォルダを開く",
-    "chronicle": "宮廷年代記",
-    "show_chronicle_button": "年代記ウィンドウを表示",
-    "show_chronicle_tooltip": "宮廷年代記ウィンドウを開く",
     "roleplay_instruction": "[System instruction: あなたは {characterName} です。{playerName} に返信を書いてください。あなたのキャラクターの返信のみを書いてください。他のキャラクターの返信は書かないでください。アクションにはマークダウンを使用してください、*このように*。]",
     "roleplay_instruction_ai_to_ai": "[System instruction: あなたは {sourceCharacterName} です。{targetCharacterName} に返信を書いてください。あなたのキャラクターの返信のみを書いてください。他のキャラクターの返信は書かないでください。アクションにはマークダウンを使用してください、*このように*。]",
     "roleplay_instruction_ai_to_ai_initiate": "[System instruction: You are {sourceCharacterName}. Now, write a message to {targetCharacterName}. Write a message for your character only. Do not write as any other character. Use markdown for actions, like *this*.]",
@@ -1592,7 +1589,7 @@
     }
   },
   "whispers": {
-    "header": "ささやき/報告",
+    "header": "宮廷年代記/報告/ささやき",
     "player_id": "プレイヤーID:",
     "select_character": "キャラクターを選択:",
     "all_characters": "全キャラクター",
@@ -1617,6 +1614,8 @@
     "section_court": "ささやき: あなたの宮廷",
     "section_circle": "ささやき: 内輪",
     "section_battle": "戦闘報告",
+    "filter_type_chronicle": "宮廷年代記",
+    "section_chronicle": "宮廷年代記",
     "search_placeholder": "ささやきを検索...",
     "tooltip_search": "セクション、キャラクター、またはコンテンツによってささやきを検索します。"
   },
