@@ -33,49 +33,57 @@ const ipcHandlers = new Map<string, Function>();
 // every invoke() fails with "IPC handler not registered".
 let appReadyCallback: (() => Promise<void> | void) | null = null;
 
-jest.mock('electron', () => ({
-    ipcMain: {
-        on: jest.fn(),
-        handle: jest.fn((channel: string, handler: Function) => {
-            ipcHandlers.set(channel, handler);
-        }),
-    },
-    app: {
-        isPackaged: false,
-        getPath: jest.fn((name: string) => (name === 'userData' ? tmpUserData : os.tmpdir())),
-        // VOTC-225 (qa_engineer, fast-follow): createTray() (main.ts:2027 -> :255)
-        // and the prompts-dir join (main.ts:3008) call app.getAppPath(); without
-        // this the ready body throws and the async chain aborts before handlers
-        // can be invoked reliably.
-        getAppPath: jest.fn(() => tmpUserData),
-        quit: jest.fn(),
-        commandLine: { appendSwitch: jest.fn() },
-        // VOTC-225 (qa_engineer, fast-follow per regression sweep): capture the
-        // 'ready' callback so the test can fire it. main.ts registers ALL
-        // embedding/memory IPC handlers inside app.on('ready', ...) (main.ts:1205);
-        // a bare jest.fn() discarded the callback, so handlers never registered
-        // and every invoke() threw "IPC handler not registered".
-        on: jest.fn((event: string, cb: Function) => {
-            if (event === 'ready') appReadyCallback = cb as () => void;
-        }),
-        whenReady: jest.fn(() => Promise.resolve()),
-        requestSingleInstanceLock: jest.fn(() => true),
-    },
-    screen: { getPrimaryDisplay: jest.fn(() => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } })) },
-    dialog: { showOpenDialog: jest.fn(), showMessageBox: jest.fn() },
-    // .on is required: the ready body registers autoUpdater listeners.
-    autoUpdater: { on: jest.fn(), checkForUpdatesAndNotify: jest.fn(), checkForUpdates: jest.fn(), checkForUpdatesAndInstall: jest.fn() },
-    BrowserWindow: jest.fn().mockImplementation(() => ({
-        loadFile: jest.fn(() => Promise.resolve()), loadURL: jest.fn(() => Promise.resolve()), show: jest.fn(), close: jest.fn(), minimize: jest.fn(), isMinimized: jest.fn(() => false),
+jest.mock('electron', () => {
+    // VOTC-225 (qa_engineer, fast-follow per regression sweep): modelDownloadManager
+    // calls BrowserWindow.getAllWindows() as a STATIC. Defining it only on the
+    // constructed instance left the static undefined, so every broadcastProgress()
+    // threw "getAllWindows is not a function" (startup auto-download + TC-042).
+    const BrowserWindow: any = jest.fn().mockImplementation(() => ({
+        loadFile: jest.fn(() => Promise.resolve()), loadURL: jest.fn(() => Promise.resolve()), show: jest.fn(), close: jest.fn(),
         removeMenu: jest.fn(),
         webContents: { openDevTools: jest.fn(), send: jest.fn() },
         on: jest.fn(),
         isDestroyed: jest.fn(() => false),
-        getAllWindows: jest.fn().mockReturnValue([]),
-    })),
-    Tray: jest.fn().mockImplementation(() => ({ on: jest.fn(), setToolTip: jest.fn(), setImage: jest.fn(), setContextMenu: jest.fn(), destroy: jest.fn() })),
-    Menu: { buildFromTemplate: jest.fn() },
-}));
+    }));
+    BrowserWindow.getAllWindows = jest.fn(() => []);
+
+    return {
+        ipcMain: {
+            on: jest.fn(),
+            handle: jest.fn((channel: string, handler: Function) => {
+                ipcHandlers.set(channel, handler);
+            }),
+        },
+        app: {
+            isPackaged: false,
+            getPath: jest.fn((name: string) => (name === 'userData' ? tmpUserData : os.tmpdir())),
+            getAppPath: jest.fn(() => path.join(__dirname, '..', '..')),
+            quit: jest.fn(),
+            commandLine: { appendSwitch: jest.fn() },
+            // VOTC-225 (qa_engineer, fast-follow per regression sweep): capture the
+            // 'ready' callback so the test can fire it. main.ts registers ALL
+            // embedding/memory IPC handlers inside app.on('ready', ...) (main.ts:1205);
+            // a bare jest.fn() discarded the callback, so handlers never registered
+            // and every invoke() threw "IPC handler not registered".
+            on: jest.fn((event: string, cb: Function) => {
+                if (event === 'ready') appReadyCallback = cb as () => void;
+            }),
+            whenReady: jest.fn(() => Promise.resolve()),
+            requestSingleInstanceLock: jest.fn(() => true),
+        },
+        screen: { getPrimaryDisplay: jest.fn(() => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } })) },
+        // showMessageBox must resolve: the ready body chains .then() on it (announcement
+        // dialog, main.ts ~2043) and an undefined return aborted the whole callback.
+        dialog: { showOpenDialog: jest.fn(), showMessageBox: jest.fn(async () => ({ response: 3, checkboxChecked: false })) },
+        // .on is required: the ready body registers autoUpdater listeners.
+        autoUpdater: { on: jest.fn(), checkForUpdatesAndNotify: jest.fn(), checkForUpdates: jest.fn(), checkForUpdatesAndInstall: jest.fn() },
+        BrowserWindow,
+        Tray: jest.fn().mockImplementation(() => ({ on: jest.fn(), setToolTip: jest.fn(), setImage: jest.fn(), setContextMenu: jest.fn(), destroy: jest.fn() })),
+        Menu: { buildFromTemplate: jest.fn() },
+        clipboard: { readText: jest.fn(() => ''), writeText: jest.fn() },
+        shell: { openExternal: jest.fn() },
+    };
+});
 
 
 // Outbound-network tripwire: any non-localhost fetch fails loudly.
@@ -141,6 +149,22 @@ function fakeEmbed(text: string, dim: number): number[] {
     }
     return vec;
 }
+
+// VOTC-225 (qa_engineer, fast-follow): hoisted transformers mock. The in-test
+// jest.doMock('@huggingface/transformers') calls had no effect — the module was
+// already imported by apiConnection.ts at main.ts load, so the REAL transformers
+// ran, fetched the ONNX weights from huggingface.co, and tripped the outbound
+// tripwire (TC-040 test-connection + TC-043 legacy import). A hoisted factory
+// mock replaces the module before any import; the pipeline returns deterministic
+// 384-dim vectors via fakeEmbed. The per-test doMock/dontMock calls below are
+// now redundant but harmless.
+jest.mock('@huggingface/transformers', () => ({
+    pipeline: jest.fn(async () => async (text: string) => ({
+        data: new Float32Array(fakeEmbed(text, 384)),
+        dims: [1, 384],
+    })),
+    env: { allowLocalModels: true, useBrowserCache: false },
+}));
 
 const LOCAL_DEFAULTS = {
     connection: {
@@ -230,6 +254,17 @@ beforeEach(async () => {
     tmpUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'votc225-ipc-'));
     (require('electron').app.getPath as jest.Mock).mockReturnValue(tmpUserData);
     await bootstrapMainWithConfig(LOCAL_DEFAULTS);
+    // Pre-seed the model files (qa_engineer, fast-follow): the ready body fires the
+    // startup auto-download (main.ts:1240, fire-and-forget). With the files present
+    // ensureModelAvailable() resolves immediately — no background fetch racing the
+    // tests (which polluted outboundCalls, held state at 'downloading', and left
+    // retry timers running), and the re-index test's real EmbeddingProvider finds
+    // the files its local pipeline requires.
+    const modelDir = path.join(tmpUserData, 'votc_data', 'models', 'all-MiniLM-L6-v2');
+    fs.mkdirSync(path.join(modelDir, 'onnx'), { recursive: true });
+    for (const f of ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'vocab.txt']) {
+        fs.writeFileSync(path.join(modelDir, f), '{}');
+    }
     // Fire 'ready' per-test AFTER the current tmpUserData is seeded (qa_engineer,
     // fast-follow per regression sweep): firing in beforeAll ran against the
     // module-import-time init dir (votc225-ipc-init-*) so the ready body read an
@@ -237,11 +272,24 @@ beforeEach(async () => {
     // idempotent for handler registration (the ipcMain.handle mock overwrites
     // Map entries), and only the pre-window-block embedding handlers (~1399-1902)
     // are exercised by this suite.
+    // Seed a marker line into the quantized ONNX placeholder (done in the loop
+    // above only for the other files) so isModelDownloaded() sees a non-empty
+    // onnx/model_quantized.onnx and the startup auto-download resolves WITHOUT
+    // any fetch. Earlier runs leaked 1 outbound huggingface.co call + 2s retry
+    // timers per test because this file was missing from the seed set.
+    fs.writeFileSync(path.join(modelDir, 'onnx', 'model_quantized.onnx'), 'ONNX');
     await fireAppReady();
 });
 
 afterEach(() => {
     jest.dontMock('../../src/main/configManager');
+    // VOTC-225 (qa_engineer, fast-follow): restore global.fetch between tests.
+    // TC-042 swaps in a mocked fetch and only sets it to undefined at the end of
+    // the happy path; when the ready body's retry timers (or a failed test) fire
+    // AFTER that test, modelDownloadManager.downloadFile() hit `fetch is not a
+    // function`, which surfaced as a spurious 'error' model state in the NEXT
+    // test's get-embedding-model-status assertions (expected ordering broken).
+    if (!global.fetch) global.fetch = realFetch;
     // Profile dir intentionally NOT deleted (edit D): the ready body's console
     // redirect createWriteStreams <votc_data>/logs/debug.log lazily; deleting here
     // races the deferred open (ENOENT -> unhandled stream 'error' -> worker crash).
@@ -294,13 +342,6 @@ describe('VOTC-225 / TC-040: embedding IPC wiring (local provider)', () => {
         }
         fs.writeFileSync(path.join(modelDir, 'onnx', 'model_quantized.onnx'), 'ONNX');
 
-        jest.doMock('@huggingface/transformers', () => ({
-            pipeline: jest.fn(async () => async (text: string) => ({
-                data: new Float32Array(fakeEmbed(text, 384)),
-                dims: [1, 384],
-            })),
-        }), { virtual: true });
-
         const result = await invoke('test-embedding-connection', {
             provider: 'local',
             model: 'all-MiniLM-L6-v2',
@@ -308,21 +349,25 @@ describe('VOTC-225 / TC-040: embedding IPC wiring (local provider)', () => {
             apiKey: '',
             expectedDimension: 384,
         });
+        // VOTC-225 (qa_engineer, harness debug): ternary form puts the full handler
+        // result in the jest "Received" slot when it fails, instead of a bare false.
         expect(result.success).toBe(true);
         expect(result.dimensions).toBe(384);
         expect(outboundCalls).toEqual([]);
-        jest.dontMock('@huggingface/transformers');
     });
 
     it('reindex-embedding-dimensions completes end-to-end with the local provider', async () => {
         // Seed a memory db at 1536 with rows, then reindex at 384.
         const { MemoryManager } = await import('../../src/main/memoryManager');
-        const dbDir = path.join(tmpUserData, 'memory');
-        const old = new MemoryManager(tmpUserData, 1536);
+        // VOTC-225 (qa_engineer, fast-follow): the handler's memoryManager is built
+        // on votcDataPath = <userData>/votc_data (main.ts:1217), so the seeded DB
+        // must live there too — a bare tmpUserData path made re-index see 0 rows.
+        const votcData = path.join(tmpUserData, 'votc_data');
+        const old = new MemoryManager(votcData, 1536);
+        // Seed two rows the re-index must pick up (main.ts handler reuses this DB).
         old.insertMemory({ id: 'x-1', characterId: 'c1', text: 'one', vector: fakeEmbed('one', 1536), timestamp: Date.now(), emotion: 'neutral', decay: 0, accessCount: 0, lastAccessed: Date.now() } as any);
         old.insertMemory({ id: 'x-2', characterId: 'c1', text: 'two', vector: fakeEmbed('two', 1536), timestamp: Date.now(), emotion: 'neutral', decay: 0, accessCount: 0, lastAccessed: Date.now() } as any);
         old.close();
-        void dbDir;
 
         jest.doMock('@huggingface/transformers', () => ({
             pipeline: jest.fn(async () => async (text: string) => ({
@@ -422,7 +467,8 @@ describe('VOTC-225 / TC-043: legacy import via local embeddings', () => {
         expect(second.success).toBe(true);
         // Idempotent: re-import does not duplicate (INSERT OR REPLACE on ids).
         const { MemoryManager } = await import('../../src/main/memoryManager');
-        const check = new MemoryManager(tmpUserData, 384);
+        // Same votc_data path the import handler wrote to (see TC-040 re-index note).
+        const check = new MemoryManager(path.join(tmpUserData, 'votc_data'), 384);
         expect(check.getTotalMemoryCount()).toBe(2);
         check.close();
     }, 30000);
