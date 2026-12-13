@@ -84,8 +84,6 @@
   },
   "embeddingApiConnectionConfig": {
     "connection": {
-  "embeddingApiConnectionConfig": {
-    "connection": {
       "type": "local",
       "baseUrl": "",
       "key": "",
@@ -108,7 +106,13 @@
     }
   },
   "summarizationUseTextGenApi": true,
-      "apiKeys": {},
+  "actionsUseTextGenApi": true,
+  "quickModelApiConnectionConfig": {
+    "connection": {
+      "type": "player2",
+      "baseUrl": "https://api.player2.game/v1",
+      "key": "",
+      "model": "gpt-oss-120b",
       "forceInstruct": false,
       "overwriteContext": false,
       "customContext": 8192

@@ -58,6 +58,7 @@ import { setCachedGameData, getCachedGameData, clearCachedGameData } from './gam
 import { compactedMemoryStore } from './compactedMemoryStore';
 import { MemoryManager, Memory } from './memoryManager';
 import { ApiConnection, EmbeddingProvider, getEffectiveEmbeddingDimension } from '../shared/apiConnection';
+import { ensureModelAvailable, getModelStatus } from './modelDownloadManager';
 import { isSafeExternalUrl } from '../shared/externalUrl';
 import { getConfig } from "./configManager";
 const shell = require('electron').shell;
@@ -1231,6 +1232,15 @@ app.on('ready',  async () => {
     const embeddingDimension = getEffectiveEmbeddingDimension(config?.embeddingApiConnectionConfig?.connection);
     memoryManager = new MemoryManager(votcDataPath, embeddingDimension);
     battleReportGenerator = new BattleReportGenerator(config, votcDataPath);
+    // Auto-download the local embedding model on startup (VOTC-225).
+    // Fire-and-forget: progress is pushed to renderers; failures are surfaced
+    // in the Memories tab with a retry button. Never blocks app startup.
+    const embeddingConn = config?.embeddingApiConnectionConfig?.connection;
+    if (embeddingConn?.type === 'local') {
+        ensureModelAvailable(votcDataPath, embeddingConn.model || 'all-MiniLM-L6-v2').catch(err => {
+            console.warn('Startup local embedding model download failed:', err);
+        });
+    }
     loadTranslations(config.language);
     console.log('Configuration loaded successfully.');
 
@@ -1742,7 +1752,8 @@ app.on('ready',  async () => {
                 return { success: false, error: 'Memory manager not initialized.' };
             }
             const conn = config?.embeddingApiConnectionConfig?.connection;
-            if (!conn || !conn.type || !conn.model || !conn.baseUrl) {
+            // The 'local' provider runs offline from votc_data/models and has no baseUrl.
+            if (!conn || !conn.type || !conn.model || (!conn.baseUrl && conn.type !== 'local')) {
                 return { success: false, error: 'Embedding API connection is not configured.' };
             }
             // ChatGPT subscriptions expose only the Responses API; there is no embeddings endpoint.
@@ -1773,6 +1784,30 @@ app.on('ready',  async () => {
             console.error('Error reindexing embedding dimensions:', error);
             return { success: false, error: error?.message || String(error) };
         }
+    });
+
+    // --- Local embedding model download (VOTC-225) ---
+
+    // Pull-based status so a renderer that missed the push events (tab reload)
+    // can recover the current state.
+    ipcMain.handle('get-embedding-model-status', async () => {
+        const conn = config?.embeddingApiConnectionConfig?.connection;
+        if (!conn || conn.type !== 'local') {
+            return { success: true, applicable: false };
+        }
+        return { success: true, applicable: true, ...getModelStatus(votcDataPath, conn.model || 'all-MiniLM-L6-v2') };
+    });
+
+    // User-triggered download (retry after a failure, or manual trigger).
+    ipcMain.handle('download-embedding-model', async () => {
+        const conn = config?.embeddingApiConnectionConfig?.connection;
+        if (!conn || conn.type !== 'local') {
+            return { success: false, error: 'Local embedding is not the configured provider.' };
+        }
+        const ok = await ensureModelAvailable(votcDataPath, conn.model || 'all-MiniLM-L6-v2');
+        return ok
+            ? { success: true }
+            : { success: false, error: getModelStatus(votcDataPath, conn.model || 'all-MiniLM-L6-v2').error || 'Download failed.' };
     });
 
     // Function to handle the import logic, callable from multiple places

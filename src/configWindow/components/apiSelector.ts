@@ -26,6 +26,7 @@ function defineTemplate(label: string){
             <option value="player2" data-i18n="api.player2">Player2</option>
             <option value="novelai" data-i18n="api.novelai">NovelAI</option>
             <option value="custom" data-i18n="api.custom">Custom (OpenAI-compatible)</option>
+            <option value="local" data-i18n="api.local">Local (all-MiniLM-L6-v2)</option>
         </select>
     </div>
     
@@ -630,7 +631,20 @@ class ApiSelector extends HTMLElement{
                 break;
                 case 'custom':
                     this.saveCustomConfig();
-                break;
+                    break;
+                case 'local':
+                    // Local provider: no baseUrl/key needed. Persist type + fixed model.
+                    ipcRenderer.send('config-change-nested', this.confID, 'connection', {
+                        type: 'local', baseUrl: '', key: '', model: 'all-MiniLM-L6-v2',
+                        // VOTC-225 (TC-081): pin the local model's native 384 dims so
+                        // getEffectiveEmbeddingDimension() never falls back to 1536 —
+                        // otherwise re-index recreates the vec0 index at 1536 and every
+                        // 384-dim local embed insert fails with a dimension mismatch.
+                        embeddingDimension: 384, useCustomEmbeddingDimension: true,
+                        forceInstruct: false, overwriteContext: this.overwriteContextCheckbox.checked,
+                        customContext: Number(this.customContextNumber.value)
+                    });
+                    break;
             }
 
         });
@@ -897,6 +911,9 @@ class ApiSelector extends HTMLElement{
                 break;
             case 'novelai':
                 this.novelaiDiv.style.display = "block";
+                break;
+            // 'local' requires no extra fields — all per-provider divs stay hidden.
+            case 'local':
                 break;
         }
     }

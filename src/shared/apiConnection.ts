@@ -70,6 +70,11 @@ export interface Connection{
  *  Only honors the custom overwrite when explicitly enabled; otherwise
  *  falls back to the standard default (1536). */
 export function getEffectiveEmbeddingDimension(connection?: Connection): number {
+    // VOTC-225 (TC-081): the local model (all-MiniLM-L6-v2) always produces 384-dim
+    // vectors — never fall back to 1536 for it, even if a saved config predates the
+    // embeddingDimension fields (otherwise re-index builds a 1536 vec0 index and every
+    // 384-dim insert fails with a dimension mismatch).
+    if (connection?.type === 'local') return 384;
     if (connection?.useCustomEmbeddingDimension && connection.embeddingDimension) {
         return connection.embeddingDimension;
     }
@@ -1310,7 +1315,10 @@ export class EmbeddingProvider {
         }
         try {
             const { pipeline } = require('@huggingface/transformers');
-            this.localPipeline = await pipeline('feature-extraction', modelPath, { local_files_only: true });
+            // dtype 'q8' loads onnx/model_quantized.onnx — the exact file the
+            // Model Download Manager ships (VOTC-225 TC-040). Without it the
+            // pipeline defaults to fp32 model.onnx, which is never downloaded.
+            this.localPipeline = await pipeline('feature-extraction', modelPath, { local_files_only: true, dtype: 'q8' });
         } catch (error: any) {
             this.localPipeline = null;
             throw new Error(
