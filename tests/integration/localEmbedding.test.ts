@@ -43,24 +43,37 @@ jest.mock('electron', () => ({
     app: {
         isPackaged: false,
         getPath: jest.fn((name: string) => (name === 'userData' ? tmpUserData : os.tmpdir())),
+        // VOTC-225 (qa_engineer, fast-follow): createTray() (main.ts:2027 -> :255)
+        // and the prompts-dir join (main.ts:3008) call app.getAppPath(); without
+        // this the ready body throws and the async chain aborts before handlers
+        // can be invoked reliably.
+        getAppPath: jest.fn(() => tmpUserData),
         quit: jest.fn(),
         commandLine: { appendSwitch: jest.fn() },
-        on: jest.fn(),
+        // VOTC-225 (qa_engineer, fast-follow per regression sweep): capture the
+        // 'ready' callback so the test can fire it. main.ts registers ALL
+        // embedding/memory IPC handlers inside app.on('ready', ...) (main.ts:1205);
+        // a bare jest.fn() discarded the callback, so handlers never registered
+        // and every invoke() threw "IPC handler not registered".
+        on: jest.fn((event: string, cb: Function) => {
+            if (event === 'ready') appReadyCallback = cb as () => void;
+        }),
         whenReady: jest.fn(() => Promise.resolve()),
         requestSingleInstanceLock: jest.fn(() => true),
     },
     screen: { getPrimaryDisplay: jest.fn(() => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } })) },
     dialog: { showOpenDialog: jest.fn(), showMessageBox: jest.fn() },
-    autoUpdater: { checkForUpdatesAndNotify: jest.fn(), checkForUpdates: jest.fn(), checkForUpdatesAndInstall: jest.fn() },
+    // .on is required: the ready body registers autoUpdater listeners.
+    autoUpdater: { on: jest.fn(), checkForUpdatesAndNotify: jest.fn(), checkForUpdates: jest.fn(), checkForUpdatesAndInstall: jest.fn() },
     BrowserWindow: jest.fn().mockImplementation(() => ({
-        loadFile: jest.fn(),
+        loadFile: jest.fn(() => Promise.resolve()), loadURL: jest.fn(() => Promise.resolve()), show: jest.fn(), close: jest.fn(), minimize: jest.fn(), isMinimized: jest.fn(() => false),
         removeMenu: jest.fn(),
         webContents: { openDevTools: jest.fn(), send: jest.fn() },
         on: jest.fn(),
         isDestroyed: jest.fn(() => false),
         getAllWindows: jest.fn().mockReturnValue([]),
     })),
-    Tray: jest.fn(),
+    Tray: jest.fn().mockImplementation(() => ({ on: jest.fn(), setToolTip: jest.fn(), setImage: jest.fn(), setContextMenu: jest.fn(), destroy: jest.fn() })),
     Menu: { buildFromTemplate: jest.fn() },
 }));
 
@@ -84,6 +97,10 @@ afterAll(() => {
 
 // ---- heavy dependencies of main.ts -----------------------------------------
 jest.mock('../../src/main/userDataCheck', () => ({ checkUserData: jest.fn() }));
+// Ready-body heavyweights: keep the fired callback focused on handler registration.
+jest.mock('../../src/main/auth/chatgptRuntime', () => ({ initializeChatGPT: jest.fn(async () => undefined) }));
+jest.mock('../../src/main/diary/DiaryGenerator', () => ({ DiaryGenerator: jest.fn().mockImplementation(() => ({})) }));
+jest.mock('../../src/main/battleReport/BattleReportGenerator', () => ({ BattleReportGenerator: jest.fn().mockImplementation(() => ({})) }));
 jest.mock('../../src/main/compactedMemoryStore', () => ({
     compactedMemoryStore: {
         getAllCompactedMemories: jest.fn(),
@@ -142,23 +159,93 @@ const LOCAL_DEFAULTS = {
  * getConfig() from ./configManager; we stub that module so handlers see our
  * fixture config, and the handlers create MemoryManagers under app.getPath.
  */
+/**
+ * Point the main process at our temp world.
+ * VOTC-225 (qa_engineer, fast-follow per regression sweep): the ready body reads
+ * the config FILE from <votc_data>/configs/config.json (copying
+ * default_config.json when missing), so seed the temp profile with the fixture
+ * embedding config written as a real config.json. The configManager stub is kept
+ * for residual getConfig() readers. fireAppReady() then runs the captured
+ * app.on('ready') callback ONCE so the real ipcMain.handle registrations execute.
+ */
 async function bootstrapMainWithConfig(embeddingConfig: any) {
     jest.doMock('../../src/main/configManager', () => ({
         getConfig: jest.fn(() => ({ embeddingApiConnectionConfig: embeddingConfig })),
     }));
+    // Seed the config FILE the ready body reads.
+    const configsDir = path.join(tmpUserData, 'votc_data', 'configs');
+    fs.mkdirSync(configsDir, { recursive: true });
+    // Seed votc_data/logs (qa_engineer handoff, edit C): the ready body's
+    // console redirect (main.ts ~1916) createWriteStreams <votc_data>/logs/debug.log
+    // and createWriteStream cannot create parent directories.
+    fs.mkdirSync(path.join(tmpUserData, 'votc_data', 'logs'), { recursive: true });
+    // VOTC-225 (qa_engineer, fast-follow): userFolderPath MUST be present (as ''
+    // matching the shipped default) — initCurrentDateFromLog() (main.ts:1021)
+    // joins config.userFolderPath before its own guard runs, so an undefined
+    // field throws TypeError during the ready body.
+    fs.writeFileSync(path.join(configsDir, 'config.json'), JSON.stringify({ userFolderPath: '', embeddingApiConnectionConfig: embeddingConfig }, null, '\t'));
+    // Also seed the shipped default (the ready body copies it when config.json is missing).
+    const defaultSrc = path.join(__dirname, '..', '..', 'default_userdata', 'configs', 'default_config.json');
+    fs.copyFileSync(defaultSrc, path.join(configsDir, 'default_config.json'));
 }
 
+/**
+ * Fire the captured app.on('ready') callback so IPC handlers register.
+ * VOTC-225 (qa_engineer, fast-follow per regression sweep): the ready body is
+ * one giant callback (main.ts ~1205-4294). Everything this suite exercises —
+ * the embedding/memory IPC handlers — registers by main.ts ~1911, BEFORE the
+ * post-registration block (console log redirect ~1916, tray ~2027, announcement
+ * dialog ~2043, window construction ~2055+, ClipboardListener interval ~2095,
+ * startLogTailing retry loop ~2119). Firing the tail would need a clipboard
+ * mock plus two eternal timers that keep jest's event loop alive, so instead:
+ * let the body run as far as it can and swallow failures thrown AFTER the
+ * handler registrations completed. A regression that moves a needed handler
+ * after the abort point still fails loudly (hasHandler -> false in TC-040).
+ */
+async function fireAppReady(): Promise<void> {
+    if (!appReadyCallback) throw new Error("app.on('ready') callback was never captured - electron mock broken.");
+    try {
+        await appReadyCallback();
+    } catch (error) {
+        if (ipcHandlers.size === 0) {
+            // Registration itself never ran - the mock/bootstrap is broken.
+            throw error;
+        }
+        // Post-registration tail failure (dialog/tray/window construction):
+        // irrelevant to this suite; the needed handlers are already registered.
+        console.warn('[localEmbedding.test] ready body aborted after handler registration (expected):', (error as Error)?.message);
+    }
+}
+
+// Fire 'ready' per test in beforeEach (see below) AFTER the current tmpUserData
+// is seeded, so the ready body's config read and MemoryManager construction bind
+// to THIS test's profile.
 beforeEach(async () => {
     jest.clearAllMocks();
     ipcHandlers.clear();
+
+    // Re-create the per-test profile dir (qa_engineer handoff, edit A): without
+    // this every ready-firing reuses the stale module-import init dir and the
+    // ready body operates on a deleted/foreign profile.
     tmpUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'votc225-ipc-'));
     (require('electron').app.getPath as jest.Mock).mockReturnValue(tmpUserData);
     await bootstrapMainWithConfig(LOCAL_DEFAULTS);
+    // Fire 'ready' per-test AFTER the current tmpUserData is seeded (qa_engineer,
+    // fast-follow per regression sweep): firing in beforeAll ran against the
+    // module-import-time init dir (votc225-ipc-init-*) so the ready body read an
+    // unseeded config path (ENOENT at main.ts:1226). Re-firing per test is
+    // idempotent for handler registration (the ipcMain.handle mock overwrites
+    // Map entries), and only the pre-window-block embedding handlers (~1399-1902)
+    // are exercised by this suite.
+    await fireAppReady();
 });
 
 afterEach(() => {
     jest.dontMock('../../src/main/configManager');
-    fs.rmSync(tmpUserData, { recursive: true, force: true });
+    // Profile dir intentionally NOT deleted (edit D): the ready body's console
+    // redirect createWriteStreams <votc_data>/logs/debug.log lazily; deleting here
+    // races the deferred open (ENOENT -> unhandled stream 'error' -> worker crash).
+    // Unique mkdtemp dirs under os.tmpdir() are reclaimed by the OS temp cleaner.
 });
 
 const hasHandler = (channel: string) => ipcHandlers.has(channel);
