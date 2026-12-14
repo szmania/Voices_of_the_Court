@@ -67,6 +67,14 @@ export interface StoredLetter {
     letter: Letter; // The reply letter
     originalLetter: Letter;
     expectedDeliveryDay: number;
+    /**
+     * VOTC-233: how many times this reply has been written to the game's
+     * votc_ce_letters.txt channel. The entry stays in the pending queue until
+     * VOTC:LETTER_ACCEPTED confirms delivery, so a 60s timeout can re-deliver
+     * instead of losing the reply permanently. Capped at
+     * LETTER_DELIVERY_MAX_ATTEMPTS in main.ts.
+     */
+    deliveryAttempts?: number;
 }
 
 export interface LetterSummary {
