@@ -181,7 +181,10 @@ describe('pending reply delivery gate', () => {
             await checkAndDeliverLetters();
 
             expect(deliveryMock()).toHaveBeenCalledTimes(1);
-            expect(_private_getStoredLetters().has('reply-legacy')).toBe(false);
+            // VOTC-233: the entry stays in the pending queue until VOTC:LETTER_ACCEPTED
+            // confirms delivery, so a 60s timeout can re-deliver instead of losing the reply.
+            expect(_private_getStoredLetters().has('reply-legacy')).toBe(true);
+            expect(_private_getStoredLetters().get('reply-legacy')?.deliveryAttempts).toBe(1);
         });
 
         it('delivered: a reply stamped for the loaded campaign is sent', async () => {
@@ -191,7 +194,9 @@ describe('pending reply delivery gate', () => {
             await checkAndDeliverLetters();
 
             expect(deliveryMock()).toHaveBeenCalledTimes(1);
-            expect(_private_getStoredLetters().has('reply-current')).toBe(false);
+            // VOTC-233: kept in the queue until VOTC:LETTER_ACCEPTED confirms delivery.
+            expect(_private_getStoredLetters().has('reply-current')).toBe(true);
+            expect(_private_getStoredLetters().get('reply-current')?.deliveryAttempts).toBe(1);
         });
 
         it('deferred: a pre-upgrade reply addressed to another player is not delivered', async () => {
@@ -211,7 +216,9 @@ describe('pending reply delivery gate', () => {
             await checkAndDeliverLetters();
 
             expect(deliveryMock()).toHaveBeenCalledTimes(1);
-            expect(_private_getStoredLetters().has('reply-legacy-mod')).toBe(false);
+            // VOTC-233: kept in the queue until VOTC:LETTER_ACCEPTED confirms delivery.
+            expect(_private_getStoredLetters().has('reply-legacy-mod')).toBe(true);
+            expect(_private_getStoredLetters().get('reply-legacy-mod')?.deliveryAttempts).toBe(1);
         });
 
         it('deferred: a campaign-mismatched reply is skipped, not re-parsed on every scheduler tick', async () => {

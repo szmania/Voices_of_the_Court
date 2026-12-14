@@ -352,6 +352,13 @@ export function _private_setObservedCampaignIdProvider(provider: (() => string |
 }
 const LETTER_DELIVERY_TIMEOUT_MS = 60_000; // 60 seconds — if no VOTC:LETTER_ACCEPTED, assume delivery failed
 
+// VOTC-233: how many times one reply may be written to the game before it is
+// declared failed. Each attempt is one 60s window. The entry stays in
+// storedLetters between attempts so a fresh campaign — whose mod-side
+// letters_runner only fires on a write-letter interaction — still gets
+// re-delivered instead of losing the reply permanently.
+const LETTER_DELIVERY_MAX_ATTEMPTS = 3;
+
 
 function rehydratePendingReplyLetters(playerId: string): void {
     const letterManager = LetterManager.getInstance();
@@ -545,15 +552,48 @@ export async function checkAndDeliverLetters() {
     }
 
     // If a previous delivery never got VOTC:LETTER_ACCEPTED, unblock after the timeout.
+    //
+    // VOTC-233: the reply is NOT lost here. It stays in storedLetters (the entry is
+    // only removed once the game confirms with VOTC:LETTER_ACCEPTED), so the loop
+    // below simply re-writes it on the next pass. That re-delivery is what a fresh
+    // campaign needs: the mod-side letters_runner only executes
+    // run/votc_ce_letters.txt on a write-letter interaction, and a fresh campaign
+    // has no second interaction to trigger it, so the first write sat unexecuted
+    // until the timeout erased it. Re-writing keeps the reply alive until the
+    // player's next letter interaction picks it up.
     if (lastLetterSentToGame && Date.now() - lastLetterSentToGameTime > LETTER_DELIVERY_TIMEOUT_MS) {
-        console.warn(`Letter delivery timed out for letter ${lastLetterSentToGame.originalLetter.id} Ã¢â‚¬â€ no VOTC:LETTER_ACCEPTED received. Clearing to allow future deliveries.`);
-        lastLetterSentToGame = null;
-        // The timed-out reply is still sitting in run/votc_ce_letters.txt and the
-        // mod-side letters_runner executes that file unconditionally on the
-        // next write-letter interaction — without this the old reply fires
-        // again in game. The letter itself stays pending and is re-delivered
-        // on a later pass, so clearing here loses nothing.
-        LetterManager.getInstance().clearLettersFile(config);
+        const timedOutId = lastLetterSentToGame.originalLetter.id;
+        const attempts = storedLetters.get(timedOutId)?.deliveryAttempts ?? 0;
+        if (attempts >= LETTER_DELIVERY_MAX_ATTEMPTS) {
+            // Attempts exhausted: the reply never reached the game. Mark the
+            // original letter failed so the UI shows it instead of a reply that
+            // will never arrive, and drop the entry so the queue does not spin.
+            console.warn(`Letter delivery for ${timedOutId} failed after ${attempts} attempts — no VOTC:LETTER_ACCEPTED received. Marking the letter as failed.`);
+            const failedStored = storedLetters.get(timedOutId);
+            if (failedStored) {
+                LetterManager.getInstance().updateLetterStatus(
+                    String(failedStored.originalLetter.sender.id),
+                    String(failedStored.originalLetter.recipient.id),
+                    failedStored.originalLetter.id,
+                    'failed'
+                );
+            }
+            storedLetters.delete(timedOutId);
+            campaignMismatchSkips.delete(timedOutId);
+            lastLetterSentToGame = null;
+            // The exhausted reply is still sitting in run/votc_ce_letters.txt and
+            // the mod-side letters_runner executes that file unconditionally on
+            // the next write-letter interaction — without this the dead reply
+            // fires again in game.
+            LetterManager.getInstance().clearLettersFile(config);
+        } else {
+            // Retry: clear the in-flight gate so the loop below re-writes the
+            // reply, and leave the run file alone — the re-write overwrites it
+            // with the same payload, so clearing first would only open a window
+            // where the channel holds a stale heartbeat.
+            console.warn(`Letter delivery timed out for letter ${timedOutId} — no VOTC:LETTER_ACCEPTED received. Re-delivering (attempt ${attempts + 1} of ${LETTER_DELIVERY_MAX_ATTEMPTS}).`);
+            lastLetterSentToGame = null;
+        }
     }
 
     // Use a copy of keys to allow modification during iteration
@@ -641,7 +681,23 @@ export async function checkAndDeliverLetters() {
                 lastLetterSentToGame = storedLetter; // Track the letter sent
                 lastLetterSentToGameTime = Date.now();
             }
-            storedLetters.delete(letterId); // Remove from pending queue
+            // VOTC-233: for the letters channel do NOT delete from storedLetters at
+            // delivery time — keep the entry until VOTC:LETTER_ACCEPTED confirms
+            // delivery, so a 60s timeout re-delivers instead of losing the reply
+            // (a fresh campaign has no second write-letter interaction to fire the
+            // mod-side letters_runner). deliveryAttempts feeds the retry cap.
+            // npcltr entries are removed here: that channel has no acceptance
+            // receipt, so its in-flight gate expires on the timeout alone and
+            // keeping the entry would re-deliver the opening after the timeout.
+            if (!isNpcLetter) {
+                const entry = storedLetters.get(letterId);
+                if (entry) {
+                    entry.deliveryAttempts = (entry.deliveryAttempts ?? 0) + 1;
+                    storedLetters.set(letterId, entry);
+                }
+            } else {
+                storedLetters.delete(letterId);
+            }
             campaignMismatchSkips.delete(letterId); // Delivered: drop any stale skip marker
 
             // Since the mod probably handles one at a time, break after sending one.
@@ -2381,6 +2437,9 @@ clipboardListener.on('VOTC:LETTER_ACCEPTED', async () => {
         LetterManager.getInstance().clearLettersFile(config);
         if (lastLetterSentToGame) {
             console.log(`Game confirmed delivery of letter reply for original letter: ${lastLetterSentToGame.originalLetter.id}`);
+            // VOTC-233: capture the pending-queue key before the calls below; the
+            // entry is removed only after markAsDelivered confirms the write.
+            const confirmedLetterId = lastLetterSentToGame.originalLetter.id;
             const letterManager = LetterManager.getInstance();
             const replyLetter = lastLetterSentToGame.letter;
 
@@ -2396,6 +2455,11 @@ clipboardListener.on('VOTC:LETTER_ACCEPTED', async () => {
                 deliveryDate
             );
 
+            // VOTC-233: the game confirmed delivery, so the pending-queue entry can
+            // finally go. It stayed in storedLetters until now so a 60s timeout
+            // could re-deliver instead of losing the reply permanently.
+            storedLetters.delete(confirmedLetterId);
+            campaignMismatchSkips.delete(confirmedLetterId);
             lastLetterSentToGame = null; // Clear the tracked letter
 
             // Guard: never auto-execute letter actions when manual approval is enabled.

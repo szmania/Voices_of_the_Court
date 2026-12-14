@@ -487,7 +487,6 @@ trigger_event = message_event.362`}`;
                 deliveryId: letter.totalDays
             });
         }
-        fs.writeFileSync(letterFilePath, '\uFEFF' + gameCommand, 'utf8');
         // Fallback contract (VOTC-194): if the dedicated npcltr channel cannot
         // be written, degrade to the votc_ce_letters.txt normal flow — the game side
         // handles the reply arriving via the standard mailbox path and cleans
