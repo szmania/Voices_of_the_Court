@@ -381,7 +381,13 @@ Apple charges $99/year for a Developer ID used to sign and notarize apps. As a f
    - **Check**: Verify the letter thread count (max 9 letters per character)
    - **Check**: Confirm the letter delivery date has passed in-game
 
-#### 9. **Letter Action Issues**
+#### 9. Fresh Campaign Letter Status Reset (VOTC-233)
+   - **Problem**: In a fresh campaign or when sending a letter before any conversation, the letter status resets to "Sent" and the reply never arrives or generates.
+   - **Root Cause**: Previously, replies were removed from the pending queue immediately upon being written to `run/votc_ce_letters.txt`. If the mod-side `letters_runner` did not execute the file within the 60-second window (common in fresh campaigns where no second write-letter interaction triggers the runner), the delivery timeout expired, cleared the file, and permanently lost the reply.
+   - **Fix (VOTC-233)**: Replies now remain retained in the pending queue (`storedLetters`) until confirmed via `VOTC:LETTER_ACCEPTED`. If unconfirmed after 60s, the system automatically re-delivers the reply up to 3 attempts (~3 minutes). If all attempts are exhausted without game execution, the original letter is marked as `failed` in the UI.
+   - **Troubleshooting**: Check debug logs for `Letter delivery timed out` and `Re-delivering (attempt N of 3)`.
+
+#### 10. **Letter Action Issues**
    - **Problem**: Letter actions not triggering or executing incorrectly
    - **Check**: Verify `manualLetterActionApproval` setting in config
    - **Check**: Ensure actions are approved in the Letters tab before execution

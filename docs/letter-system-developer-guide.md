@@ -170,6 +170,20 @@ The letter system uses a campaign-scoped timeline system for branch-aware saves:
 3. Confirm letter reached recipient (stage 1 of journey)
 4. Verify action module exists in `scripts/actions/standard/` or `scripts/actions/custom/`
 
+## Fresh Campaign Letter Status Reset (VOTC-233)
+
+### Root Cause
+In fresh campaigns (or before any conversation has occurred), a player-sent letter triggers generation, but the mod-side `letters_runner` relies on write-letter interactions to execute `run/votc_ce_letters.txt`. Because there was no second interaction yet, the file sat unexecuted. Previously, `checkAndDeliverLetters()` deleted replies from `storedLetters` immediately on WRITE. When the 60s timeout expired without `VOTC:LETTER_ACCEPTED`, `clearLettersFile()` erased the run file and permanently lost the reply, leaving the UI stuck showing the original letter as "Sent".
+
+### Fix Contract (Retain-Until-Confirmed & Retry)
+1. **Retain Until Confirmed**: Replies for the letters channel are kept in `storedLetters` on write and only deleted upon receiving `VOTC:LETTER_ACCEPTED` after `markAsDelivered`. (The `npcltr` channel retains its fire-and-forget behavior since it has no receipt).
+2. **Retry on Timeout**: If `VOTC:LETTER_ACCEPTED` is not received within the 60s window, `checkAndDeliverLetters()` re-delivers the reply up to `LETTER_DELIVERY_MAX_ATTEMPTS = 3` times.
+3. **Failure Exhaustion**: Upon reaching max attempts, the original letter is updated to status `'failed'` in storage, and the channel is cleared.
+
+### Testing & Verification
+- **Unit Test**: `tests/unit/compat/pendingReplyDelivery.test.ts` (12/12 passing) verifies retain-until-confirmed and retry-on-timeout behavior.
+- **TypeScript**: `npx tsc --noEmit` is clean (0 errors).
+
 ## Related Documentation
 
 - [README.md](../README.md) - Project overview and user-facing troubleshooting
@@ -178,6 +192,8 @@ The letter system uses a campaign-scoped timeline system for branch-aware saves:
 
 ---
 
-*Last updated: 2026-12-13*
+---
+
+*Last updated: 2026-12-14*
 *Author: technical_writer*
-*Jira: votc-230*
+*Jira: votc-230, votc-233*
