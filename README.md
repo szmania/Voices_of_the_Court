@@ -446,3 +446,28 @@ This program is free software: you can redistribute it and/or modify it under th
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License along with this program. If not, see https://www.gnu.org/licenses/.
+
+
+---
+
+## 🚀 Local Embedding Support (VOTC-225)
+
+This project now supports a zero-friction, local embedding model (`all-MiniLM-L6-v2`) that downloads automatically on first run, eliminating the need for external API keys for basic memory constellation functionality.
+
+**Key Features:**
+*   **Automatic Download**: Model weights are downloaded to `votc_data/models/all-MiniLM-L6-v2/` on first launch if not present.
+*   **Progress Tracking**: Download progress is visible in the Memories tab via a dedicated UI indicator.
+*   **Local Runtime**: Uses `transformers.js` with `local_files_only: true` for offline inference (384-dim vectors).
+*   **Dimension Handling**: Supports seamless transition from legacy 1536-dim memories to the new 384-dim local model via an automatic re-indexing flow.
+
+**How to Use:**
+1.  Launch the application. The model download will start automatically if needed.
+2.  Navigate to the **Memories** tab.
+3.  Use the **Local Embedding Toggle** to enable/disable the local provider.
+4.  If dimension mismatch is detected (e.g., upgrading from an older version), the system will prompt a **Re-index** to update the vector database to 384 dimensions.
+
+**Technical Details:**
+*   **Model**: `all-MiniLM-L6-v2`
+*   **Storage Path**: `votc_data/models/all-MiniLM-L6-v2/`
+*   **Configuration**: Set in `default_userdata/configs/default_config.json` (local provider type, model name, dimension 384).
+*   **Reference**: See the [Local Embedding Setup Guide](docs/LOCAL_EMBEDDING.md) for full details.

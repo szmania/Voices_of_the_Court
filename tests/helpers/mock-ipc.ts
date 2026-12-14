@@ -50,9 +50,9 @@ export const mockIpcRenderer = {
   once: jest.fn((channel: string, listener: (...args: any[]) => void) => {
     const onceListener = (...args: any[]) => {
       listener(...args);
-      this.removeListener(channel, onceListener);
+      mockIpcRenderer.removeListener(channel, onceListener);
     };
-    return this.on(channel, onceListener);
+    return mockIpcRenderer.on(channel, onceListener);
   }),
 
   // Helper to set up responses for specific channels

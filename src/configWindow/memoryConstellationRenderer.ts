@@ -16,6 +16,94 @@ const characterSelect = document.getElementById('mc-characterSelect') as HTMLSel
 const statusMessage = document.getElementById('mc-statusMessage') as HTMLDivElement;
 const legacyMemoryStatus = document.getElementById('legacy-memory-status') as HTMLSpanElement;
 
+// --- Local embedding model download UI (VOTC-225) ---
+const localEmbeddingPanel = document.getElementById('local-embedding-panel') as HTMLDivElement | null;
+const localModelStatus = document.getElementById('local-model-status') as HTMLDivElement | null;
+const localModelProgressContainer = document.getElementById('local-model-progress-container') as HTMLDivElement | null;
+const localModelProgressBar = document.getElementById('local-model-progress-bar') as HTMLDivElement | null;
+const localModelProgressText = document.getElementById('local-model-progress-text') as HTMLDivElement | null;
+const localModelDownloadBtn = document.getElementById('local-model-download-btn') as HTMLButtonElement | null;
+
+function t(key: string, def: string): string {
+    // @ts-ignore
+    return window.LocalizationManager?.getTranslation(key, def) || def;
+}
+
+function isLocalEmbeddingConfigured(): boolean {
+    return config?.embeddingApiConnectionConfig?.connection?.type === 'local';
+}
+
+function updateLocalModelUI(progress: { state: string; percent: number; detail?: string; error?: string }): void {
+    if (!localEmbeddingPanel || !isLocalEmbeddingConfigured()) return;
+    localEmbeddingPanel.style.display = 'block';
+
+    if (localModelProgressContainer && localModelProgressBar && localModelProgressText) {
+        if (progress.state === 'downloading') {
+            localModelProgressContainer.style.display = 'block';
+            localModelProgressBar.style.width = `${progress.percent}%`;
+            localModelProgressText.textContent = t('memory_constellation.model_download_progress', 'Downloading model: {percent}%').replace('{percent}', String(progress.percent));
+        } else {
+            localModelProgressContainer.style.display = 'none';
+        }
+    }
+
+    if (localModelStatus) {
+        if (progress.state === 'ready') {
+            localModelStatus.className = 'status-message success';
+            localModelStatus.textContent = t('memory_constellation.model_ready', 'Local embedding model is ready.');
+            localModelStatus.style.display = 'block';
+            if (localModelDownloadBtn) localModelDownloadBtn.style.display = 'none';
+        } else if (progress.state === 'error') {
+            localModelStatus.className = 'status-message error';
+            localModelStatus.textContent = t('memory_constellation.model_download_error', 'Model download failed: {error}').replace('{error}', progress.error || '');
+            localModelStatus.style.display = 'block';
+            if (localModelDownloadBtn) {
+                localModelDownloadBtn.style.display = 'inline-block';
+                localModelDownloadBtn.textContent = t('memory_constellation.retry_download_button', 'Retry Download');
+            }
+        } else if (progress.state === 'not-downloaded') {
+            localModelStatus.className = 'status-message info';
+            localModelStatus.textContent = t('memory_constellation.model_not_downloaded', 'Local embedding model is not downloaded yet.');
+            localModelStatus.style.display = 'block';
+            if (localModelDownloadBtn) {
+                localModelDownloadBtn.style.display = 'inline-block';
+                localModelDownloadBtn.textContent = t('memory_constellation.download_model_button', 'Download Model');
+            }
+        } else {
+            // downloading — status hidden, progress bar shows the state
+            localModelStatus.style.display = 'none';
+            if (localModelDownloadBtn) localModelDownloadBtn.style.display = 'none';
+        }
+    }
+}
+
+async function refreshLocalModelStatus(): Promise<void> {
+    if (!isLocalEmbeddingConfigured()) return;
+    try {
+        const result = await ipcRenderer.invoke('get-embedding-model-status');
+        if (result?.success && result.applicable) {
+            updateLocalModelUI({ state: result.state, percent: result.percent || 0, error: result.error });
+        }
+    } catch (err) {
+        console.error('Error getting local model status:', err);
+    }
+}
+
+// Push progress events from the main process.
+ipcRenderer.on('model-download-progress', (_event, progress) => {
+    updateLocalModelUI(progress);
+
+// Show/hide the local panel when the user switches embedding provider mid-session.
+document.addEventListener('votc-provider-changed', (e: any) => {
+    if (e?.detail?.confID !== 'embeddingApiConnectionConfig') return;
+    if (isLocalEmbeddingConfigured()) {
+        refreshLocalModelStatus();
+    } else if (localEmbeddingPanel) {
+        localEmbeddingPanel.style.display = 'none';
+    }
+});
+});
+
 // Persisted player/character filter selection, restored across tab switches (page reloads).
 const LAST_FILTER_KEY = 'mc-lastFilter';
 
@@ -192,6 +280,22 @@ async function init() {
 
     // Warn if existing memories use a specific embedding dimension
     await checkExistingMemoryDimensions();
+
+    // Local embedding model download UI (VOTC-225): refresh status on tab load
+    // (recovers missed push events) and wire the download/retry button.
+    await refreshLocalModelStatus();
+    if (localModelDownloadBtn) {
+        localModelDownloadBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            localModelDownloadBtn.disabled = true;
+            try {
+                await ipcRenderer.invoke('download-embedding-model');
+            } finally {
+                localModelDownloadBtn.disabled = false;
+                await refreshLocalModelStatus();
+            }
+        });
+    }
 
 
 

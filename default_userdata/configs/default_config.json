@@ -84,15 +84,15 @@
   },
   "embeddingApiConnectionConfig": {
     "connection": {
-      "type": "openai",
-      "baseUrl": "https://api.openai.com/v1",
+      "type": "local",
+      "baseUrl": "",
       "key": "",
-      "model": "text-embedding-3-small",
+      "model": "all-MiniLM-L6-v2",
       "forceInstruct": false,
       "overwriteContext": false,
       "customContext": 12000,
-      "embeddingDimension": 1536,
-      "useCustomEmbeddingDimension": false
+      "embeddingDimension": 384,
+      "useCustomEmbeddingDimension": true
     },
     "parameters": {
       "temperature": 0.0,
@@ -112,8 +112,7 @@
       "type": "player2",
       "baseUrl": "https://api.player2.game/v1",
       "key": "",
-      "model": "",
-      "apiKeys": {},
+      "model": "gpt-oss-120b",
       "forceInstruct": false,
       "overwriteContext": false,
       "customContext": 8192

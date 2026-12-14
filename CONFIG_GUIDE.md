@@ -58,3 +58,17 @@ Tested with:
 - User-edited overrides
 
 This documentation should be reviewed and updated as needed during future localization or prompt customization changes.
+
+
+---
+
+## Local Embedding Configuration
+
+For detailed documentation on the local embedding model feature (`all-MiniLM-L6-v2`), see [Local Embedding Setup Guide](docs/LOCAL_EMBEDDING.md).
+
+This feature provides:
+- **Automatic model download** to `votc_data/models/all-MiniLM-L6-v2/` on first run
+- **Offline embedding** using `transformers.js` with `local_files_only: true`
+- **384-dimension vectors** by default (configured in `default_config.json`)
+- **UI integration** in the Memories tab: local embedding toggle, download progress, and dimension mismatch warning with re-index button
+- **Seamless upgrade path** from legacy 1536-dim memories via vector database re-indexing

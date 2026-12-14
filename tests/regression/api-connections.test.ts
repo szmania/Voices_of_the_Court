@@ -19,7 +19,7 @@ describe('API Connection Regression Tests', () => {
         forceInstruct: false,
         overwriteContext: false,
         customContext: 8192
-      }, {});
+      }, {}, null);
 
       (openaiConnection as any).complete = jest.fn().mockResolvedValueOnce(
         'Valid response'
@@ -42,7 +42,7 @@ describe('API Connection Regression Tests', () => {
         forceInstruct: false,
         overwriteContext: false,
         customContext: 8192
-      }, {});
+      }, {}, null);
 
       (apiConnection as any).complete = jest.fn().mockRejectedValueOnce(
         new Error('Network error')
@@ -106,7 +106,7 @@ describe('API Connection Regression Tests', () => {
         forceInstruct: false,
         overwriteContext: false,
         customContext: 8192
-      }, {});
+      }, {}, null);
 
       // Empty response should still work after our changes
       (apiConnection as any).complete = jest.fn().mockResolvedValueOnce('');
@@ -128,7 +128,7 @@ describe('API Connection Regression Tests', () => {
         forceInstruct: false,
         overwriteContext: false,
         customContext: 8192
-      }, {});
+      }, {}, null);
       (apiConnection as any).complete = jest.fn().mockResolvedValueOnce(null);
 
       const result = await apiConnection.testConnection();

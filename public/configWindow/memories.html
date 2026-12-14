@@ -99,7 +99,16 @@
             <p data-i18n="memory_constellation.embedding_api_usage">This embedding model is used to vectorize memories for the Memory Constellation below. It must produce 1536-dimensional vectors.</p>
             <div id="embedding-dimension-warning" class="status-message error" style="display: none; position: static; opacity: 1; margin-bottom: 10px;"></div>
             <config-api-selector id="api-selector" confID="embeddingApiConnectionConfig"></config-api-selector>
-        </div>
+            <div id="local-embedding-panel" style="display: none; margin-top: 10px;">
+                <div id="local-model-status" class="status-message" style="display: none; position: static; opacity: 1; margin-bottom: 10px;"></div>
+                <div id="local-model-progress-container" style="display: none; margin-bottom: 10px;">
+                    <div style="background-color: #2a2a2a; border-radius: 4px; height: 18px; overflow: hidden; border: 1px solid #5a4a35;">
+                        <div id="local-model-progress-bar" style="background-color: #cca43b; height: 100%; width: 0%; transition: width 0.2s;"></div>
+                    </div>
+                    <div id="local-model-progress-text" style="font-size: 12px; color: #aaa; margin-top: 4px;"></div>
+                </div>
+                <button id="local-model-download-btn" class="btn" style="display: none;" data-i18n="memory_constellation.download_model_button" data-i18n-title="memory_constellation.download_model_tooltip">Download Model</button>
+            </div>
 
         <div class="border" id="memory-constellation-box">
             <h2 data-i18n="memory_constellation.header">Memory Constellation</h2> <tooltip-text side="right" data-i18n="memory_constellation.header_tooltip"></tooltip-text>

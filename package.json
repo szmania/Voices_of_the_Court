@@ -21,6 +21,7 @@
     "node": ">=20.0.0 <26"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@paymoapp/active-window": "^2.1.1",
     "@types/adm-zip": "^0.5.8",
     "adm-zip": "^0.6.0",
