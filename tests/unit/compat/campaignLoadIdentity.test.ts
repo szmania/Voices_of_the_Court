@@ -164,7 +164,10 @@ describe('save-load campaign identity', () => {
             await checkAndDeliverLetters();
 
             expect(LetterManager.getInstance().deliverLetter).toHaveBeenCalledTimes(1);
-            expect(_private_getStoredLetters().has('reply-mine')).toBe(false);
+            // VOTC-233: the entry stays in the pending queue until VOTC:LETTER_ACCEPTED
+            // confirms delivery, so a 60s timeout can re-deliver instead of losing the reply.
+            expect(_private_getStoredLetters().has('reply-mine')).toBe(true);
+            expect(_private_getStoredLetters().get('reply-mine')?.deliveryAttempts).toBe(1);
         });
 
         it('keeps a reply from another campaign pending', async () => {
